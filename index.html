@@ -1,0 +1,621 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lu viene a Chile</title>
+<meta name="claude:search" content="Página de cuenta regresiva y seguimiento de un vuelo de Lima a Santiago. Muestra un mapa ilustrado de la costa con el avión avanzando según el horario, mensajes y datos de los lugares que se sobrevuelan, listas de etapas que se abren a cierta hora y ventanas diarias con mensajes. Paleta de atardecer coral con cordillera azul pizarra, como un calendario de Adviento combinado con un rastreador de vuelo.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Lu viene">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#ef6a4c">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Young+Serif&family=Figtree:wght@400;500;600;700&display=swap">
+<style>
+:root{--bg:#fff;--ink:#1b1f33;--soft:#5a6078;--line:#e6e2df;--card:#fff6f2}
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#141a2e);--ink:light-dark(#1b1f33,#eef0f7);--soft:light-dark(#5a6078,#a9b0c8);--line:light-dark(#e6e2df,#2a3352);--card:light-dark(#fff6f2,#1c2440);--coral:#ef6a4c;--slate:#24304f;--ice:#8fd3e8;--hi:#1b1f33}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Figtree,system-ui,sans-serif;overflow-x:clip;padding-bottom:110px}
+h1,h2,h3{font-family:"Young Serif",Georgia,serif;font-weight:400;line-height:1.08;margin:0}
+h2{font-size:clamp(28px,5vw,40px)}
+p{margin:0}
+.wrap{max-width:1240px;margin:0 auto;padding:0 20px}
+section{padding:52px 0}
+.lead{color:var(--soft);max-width:60ch;margin-top:10px}
+.note{font-size:13px;color:var(--soft);margin-top:8px}
+button{font:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--ice);outline-offset:2px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.hero{background:var(--coral);color:var(--hi)}
+.hero>.wrap{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:28px;align-items:start;padding-block:36px}
+.kick{font-weight:600;font-size:15px;margin-bottom:12px;opacity:.85}
+#title{font-size:clamp(36px,6.5vw,56px)}
+#title.small{font-size:clamp(22px,3.5vw,28px);opacity:.85}
+#say{font:400 clamp(24px,3.8vw,34px)/1.2 "Young Serif",serif;margin-top:8px;max-width:30ch}
+.count{display:flex;flex-wrap:wrap;gap:8px;margin:22px 0 14px}
+.count div{background:var(--hi);color:#fff;border-radius:14px;padding:10px 12px;min-width:70px;text-align:center}
+.count b{display:block;font:400 clamp(26px,5vw,38px)/1 "Young Serif",serif}
+.count span{font-size:13px;opacity:.8}
+.status{font-size:16px;max-width:52ch}
+.prog{margin-top:14px;height:10px;background:rgba(27,31,51,.18);border-radius:99px;overflow:hidden}
+.prog i{display:block;height:100%;width:0;background:var(--hi)}
+.banner{margin-top:18px;background:#fff;color:var(--hi);border-radius:14px;padding:12px 16px;font-size:15px}
+.map{position:sticky;top:12px;height:min(80vh,720px)}
+.map svg{height:100%;width:100%;display:block}
+@media(max-width:820px){.hero>.wrap{grid-template-columns:minmax(0,1fr)}.map{position:static;height:52vh}}
+.hero>.wrap.solo{grid-template-columns:minmax(0,1fr);min-height:min(78vh,700px);align-content:center}
+.solo .count{gap:12px;margin:30px 0 20px}
+.solo .count div{min-width:clamp(76px,18vw,150px);padding:16px 14px;border-radius:20px}
+.solo .count b{font-size:clamp(44px,10vw,104px)}
+#fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:20}
+</style>
+<header class="hero">
+  <div class="wrap" id="heroWrap">
+    <div>
+      <p class="kick" id="kick">Lima → Santiago · jueves 7 de enero</p>
+      <h1 id="title">Lu viene a Chile</h1>
+      <p id="say" hidden></p>
+      <div class="count" id="count"></div>
+      <p class="status" id="status"></p>
+      <div class="prog" id="prog" hidden><i id="progbar"></i></div>
+      <p class="banner" id="banner" hidden>Esta noche, con internet: Compartir → Agregar a inicio. Así funciono en modo avión.</p>
+
+      <style>
+      .list{margin-top:24px;background:#fff;color:var(--hi);border-radius:20px;padding:18px}
+      .list h3{font-size:22px;margin-bottom:12px}
+      .steps{display:grid;gap:8px}
+      .step{display:flex;gap:12px;align-items:center;text-align:left;border:2px solid #f2d6cd;background:#fff;color:var(--hi);border-radius:14px;padding:10px 14px;min-height:52px;font-weight:600}
+      .step i{flex:none;width:26px;height:26px;border-radius:8px;border:2px solid var(--coral);display:grid;place-items:center;font-style:normal;color:#fff;font-size:14px}
+      .step.done{border-color:var(--coral);background:#fff3ef}
+      .step.done i{background:var(--coral)}
+      .step small{display:block;font-weight:400;color:#6b6f82;font-size:13px}
+      .reply{margin-top:14px;background:var(--slate);color:#fff;border-radius:14px;padding:14px 16px;font:400 19px/1.35 "Young Serif",serif;transition:opacity .4s}
+      .reply.fade{opacity:0}
+      </style>
+      <div class="list" id="list" hidden>
+        <h3 id="listTitle"></h3>
+        <div class="steps" id="steps"></div>
+        <p class="reply" id="reply" hidden></p>
+      </div>
+
+      <style>
+      .fact{margin-top:24px;background:var(--hi);color:#fff;border-radius:20px;overflow:hidden;display:grid;grid-template-columns:minmax(0,1fr)}
+      .fact svg{display:block;width:100%;height:auto;aspect-ratio:16/8}
+      .fact div{padding:16px 18px 18px}
+      .fact b{display:block;color:var(--ice);font-size:14px;margin-bottom:4px}
+      .fact h3{font-size:22px;margin-bottom:6px}
+      .fact p{color:#d6dbec;font-size:15px}
+      .fact .photo{display:inline-block;margin-top:12px;font-size:13px;color:#9aa3c2}
+      .more{margin-top:12px}
+      .more summary{cursor:pointer;color:var(--ice);font-weight:600;font-size:15px;min-height:32px}
+      .more p{margin-top:6px}
+      .more a{display:inline-block;margin-top:8px;color:var(--ice);font-size:14px}
+      </style>
+      <div class="fact" id="fact" hidden></div>
+      <style>
+      .trail{margin-top:14px}
+      .trail p{font-weight:600;font-size:14px;margin-bottom:8px}
+      .trail div{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:6px}
+      .trail button{flex:none;scroll-snap-align:start;border:0;border-radius:99px;padding:9px 14px;min-height:40px;background:rgba(27,31,51,.12);color:var(--hi);font-size:14px;font-weight:600}
+      .trail button.on{background:var(--hi);color:#fff}
+      .back{margin-top:12px;border:1px solid rgba(255,255,255,.4);background:none;color:#fff;border-radius:99px;padding:8px 14px;font-size:14px;min-height:40px}
+      </style>
+      <div class="trail" id="trail" hidden><p id="trailT"></p><div id="trailB"></div></div>
+    </div>
+    <div class="map" id="map" aria-label="Mapa de la ruta de Lima a Santiago"></div>
+  </div>
+</header>
+
+<style>
+.days{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:12px;margin-top:24px}
+.day{aspect-ratio:1/1.05;border-radius:18px;border:0;padding:14px;text-align:left;display:flex;flex-direction:column;justify-content:space-between;background:var(--coral);color:var(--hi)}
+.day b{font:400 38px/1 "Young Serif",serif}
+.day span{font-size:14px;font-weight:600}
+.day.lock{background:var(--card);color:var(--soft);border:2px dashed var(--line);cursor:default}
+.day.today{background:var(--slate);color:#fff}
+.day.open{outline:3px solid var(--ice);outline-offset:2px}
+.reveal{margin-top:18px;border-radius:18px;background:var(--bg);border:2px solid var(--coral);padding:20px 22px;font:400 21px/1.35 "Young Serif",serif}
+.reveal small{display:block;font:600 13px Figtree,sans-serif;color:var(--soft);margin-bottom:8px}
+</style>
+<style>
+.prep{background:var(--bg)}
+.prep ol{list-style:none;padding:0;margin:22px 0 0;display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))}
+.prep li{border:2px solid var(--line);border-radius:18px;padding:18px}
+.prep li.ok{border-color:var(--coral)}
+.prep li b{display:block;font:400 21px "Young Serif",serif;margin-bottom:6px}
+.prep li p{color:var(--soft);font-size:15px}
+.prep li .st{margin-top:10px;font-weight:600;font-size:14px;color:var(--coral)}
+.prep code{font-size:16px;background:var(--card);padding:4px 8px;border-radius:8px;overflow-wrap:anywhere}
+.copy,.prep a.btn,.prep button.btn{display:inline-block;margin-top:10px;border:0;border-radius:99px;padding:9px 16px;min-height:40px;background:var(--coral);color:var(--hi);font-weight:600;font-size:14px;text-decoration:none}
+</style>
+<section class="prep" id="prepLu" hidden>
+  <div class="wrap">
+    <h2>Antes de viajar</h2>
+    <p class="lead">Tres cositas para que esto te acompañe todo el camino.</p>
+    <ol>
+      <li id="p1"><b>1. Llévame contigo</b><p>En Safari toca Compartir y luego "Agregar a inicio". Después ábreme siempre desde ese ícono.</p><p class="st" id="p1s"></p></li>
+      <li id="p2"><b>2. Modo avión</b><p>Ábreme una vez con internet desde el ícono, y quedo guardada en tu teléfono para el vuelo.</p><p class="st" id="p2s"></p></li>
+      <li id="p3"><b>3. Mis avisos</b><p>Instala ntfy, toca + y suscríbete a este canal. Así te aviso cuando se abra una ventana o cuando te escriba algo.</p>
+        <p style="margin-top:10px"><code id="topicH"></code></p>
+        <a class="btn" href="https://apps.apple.com/app/id1625396347" target="_blank" rel="noopener">Instalar ntfy</a> <button class="copy" data-copy="topicH">Copiar canal</button> <button class="btn" id="testPush" style="background:var(--slate);color:#fff">Probar aviso</button>
+        <p class="st" id="p3s"></p></li>
+    </ol>
+  </div>
+</section>
+
+<section id="espera" style="background:var(--card)">
+  <div class="wrap">
+    <h2>Una ventana por día</h2>
+    <p class="lead">Cada medianoche de Lima se abre una nueva.</p>
+    <p class="note">Borradores de ejemplo: cámbialos por tus propias palabras.</p>
+    <div class="days" id="days"></div>
+    <p class="reveal" id="reveal" hidden></p>
+  </div>
+</section>
+
+<style>
+.notes{list-style:none;padding:0;margin:22px 0 0}
+.notes li{padding:16px 0;border-top:1px solid var(--line);display:grid;grid-template-columns:110px minmax(0,1fr);gap:16px}
+.notes li b{color:var(--coral);font-weight:600;font-size:14px}
+.notes li p{font:400 20px/1.35 "Young Serif",serif}
+@media(max-width:520px){.notes li{grid-template-columns:minmax(0,1fr);gap:4px}}
+</style>
+<section id="rancagua" hidden>
+  <div class="wrap">
+    <h2>Mientras tanto, en Machalí</h2>
+    <ul class="notes" id="notes"></ul>
+  </div>
+</section>
+
+<style>
+.month{background:var(--slate);color:#fff}
+.weeks{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px;margin-top:24px}
+.week{border-radius:16px;padding:18px;background:rgba(255,255,255,.08);min-height:130px}
+.week b{display:block;color:var(--ice);font-size:14px;margin-bottom:8px}
+.week p{font:400 19px/1.3 "Young Serif",serif}
+.week.lock p{filter:blur(7px);user-select:none}
+#together{font:400 clamp(30px,5vw,44px)/1.1 "Young Serif",serif;margin-top:10px;color:var(--ice)}
+.month .note{color:#b9c1dc}
+</style>
+<section class="month" id="month" hidden>
+  <div class="wrap">
+    <h2>Nuestro mes</h2>
+    <p id="together"></p>
+    <div class="weeks" id="weeks"></div>
+    <p class="note">Ideas de ejemplo para que las ajustes.</p>
+  </div>
+</section>
+
+<style>
+.sim{position:fixed;left:12px;right:12px;bottom:12px;z-index:9;background:var(--hi);color:#fff;border-radius:18px;padding:12px 14px;box-shadow:0 8px 30px rgba(0,0,0,.3);max-width:760px;margin:0 auto;max-height:80vh;overflow:auto}
+.sim summary{cursor:pointer;font-weight:600;font-size:15px;min-height:28px}
+.sim summary small{font-weight:400;opacity:.75;margin-left:6px}
+.sim h4{margin:16px 0 8px;font-size:14px;color:var(--ice)}
+.sim input[type=range]{width:100%;margin:10px 0 8px;accent-color:var(--coral);height:28px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips button,.simbtn{border:0;border-radius:99px;padding:8px 12px;background:rgba(255,255,255,.14);color:#fff;font-size:14px;min-height:36px}
+.chips button.on,.simbtn.pri{background:var(--coral);color:var(--hi)}
+.sim textarea{width:100%;font:16px Figtree,sans-serif;border-radius:12px;border:0;padding:10px 12px;min-height:64px;resize:vertical}
+.simrow{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;font-size:13px;margin-top:8px;opacity:.9}
+#luMarks{font-size:14px;color:#cfd5ea}
+</style>
+<style>
+.who{position:fixed;inset:0;z-index:30;background:rgba(27,31,51,.94);display:grid;place-items:center;padding:20px}
+.who>div{background:var(--coral);color:var(--hi);border-radius:24px;padding:28px 24px;width:min(420px,100%);text-align:center}
+.who h2{margin-bottom:18px}
+.who .btns{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.who .btns button{border:0;border-radius:18px;padding:20px 10px;font:400 24px "Young Serif",serif;background:#fff;color:var(--hi)}
+.who form{display:grid;gap:10px}
+.who input{font:16px Figtree,sans-serif;border:0;border-radius:12px;padding:12px 14px;min-height:46px}
+.who .row{display:flex;gap:8px;justify-content:center}
+.who .row button{border:0;border-radius:99px;padding:10px 18px;min-height:44px;font-weight:600}
+.who .err{font-size:14px;font-weight:600}
+.switch{display:block;margin:28px auto 0;background:none;border:0;color:var(--soft);text-decoration:underline;font-size:14px;min-height:44px}
+.hp{background:var(--slate);color:#fff}
+.hp .lead{color:#c9cfe4}
+.hp textarea{width:100%;font:16px Figtree,sans-serif;border-radius:14px;border:0;padding:12px 14px;min-height:90px;resize:vertical;margin-top:18px}
+.hp .row{display:flex;justify-content:flex-end;gap:8px;margin-top:10px}
+.hp .row button{border:0;border-radius:99px;padding:10px 18px;min-height:44px;font-weight:600;background:rgba(255,255,255,.14);color:#fff}
+.hp .row .pri{background:var(--coral);color:var(--hi)}
+.hp h3{font-size:22px;margin-top:32px}
+#luMarks{margin-top:8px;color:#d6dbec}
+</style>
+<div class="who" id="who" hidden>
+  <div id="whoPick">
+    <h2>¿Quién eres?</h2>
+    <div class="btns"><button id="beHector">Héctor</button><button id="beLu">Lu</button></div>
+  </div>
+  <div id="whoLogin" hidden>
+    <h2>Hola, Héctor</h2>
+    <form id="loginForm">
+      <input id="pass" type="password" autocomplete="off" placeholder="Contraseña" aria-label="Contraseña">
+      <p class="err" id="loginErr" hidden>Esa no es la contraseña.</p>
+      <div class="row"><button type="button" id="loginBack">Volver</button><button type="submit" style="background:var(--hi);color:#fff">Entrar</button></div>
+    </form>
+  </div>
+</div>
+
+<section class="hp" id="hpanel" hidden>
+  <div class="wrap">
+    <h2>Tu panel</h2>
+    <p class="lead">Lu no ve esta sección. Lo que envíes aparece en su página, en "Mientras tanto, en Machalí", y le llega como aviso a su teléfono. Desaparece de la página cuando aterrice.</p>
+    <textarea id="noteText" placeholder="Escribe algo para Lu…"></textarea>
+    <div class="row"><span id="noteMsg" style="margin-right:auto;align-self:center;font-size:14px;color:#c9cfe4"></span><button class="pri" id="noteAdd">Enviar a Lu</button></div>
+    <h3>Lo que Lu va marcando</h3>
+    <p id="luMarks"></p>
+    <h3>Tus avisos</h3>
+    <p class="lead">Para que te lleguen las marcas de Lu al teléfono: instala ntfy, toca + y suscríbete a este canal.</p>
+    <p style="margin-top:10px"><code id="topicL" style="font-size:17px;background:rgba(255,255,255,.1);padding:6px 10px;border-radius:8px"></code> <button class="copy" data-copy="topicL">Copiar</button></p>
+  </div>
+</section>
+<div class="wrap"><button class="switch" id="switch" hidden>Cambiar de persona</button></div>
+
+<canvas id="fx" aria-hidden="true"></canvas>
+<details class="sim" id="sim" hidden>
+  <summary>Panel de prueba <small id="simNow">hora real</small></summary>
+  <input type="range" id="simRange" min="0" max="61920" step="15" aria-label="Fecha y hora simulada">
+  <div class="chips" id="chips"></div>
+  <div class="simrow"><span>Modo prueba: las marcas igual se envían.</span><button class="simbtn" id="reset">Borrar marcas de Lu</button></div>
+</details>
+
+<script>
+{
+const MIN=60000,HOUR=60*MIN,DAY=24*HOUR;
+const DEP=Date.UTC(2027,0,7,20,25),ARR=Date.UTC(2027,0,7,23,58),RET=Date.UTC(2027,1,8,1,12);
+const DAYSTART=Date.UTC(2027,0,7,5,0),AIRPORT=Date.UTC(2027,0,7,13,0),LANDLIST=ARR-15*MIN;
+const SIM0=Date.UTC(2026,11,27,3,0),WIN0=Date.UTC(2026,11,27,5,0),CHILE0=Date.UTC(2027,0,7,3,0);
+const tf=(tz,o)=>new Intl.DateTimeFormat('es-CL',Object.assign({timeZone:tz,hour:'2-digit',minute:'2-digit',hour12:false},o||{}));
+const fLima=tf('America/Lima'),fCL=tf('America/Santiago'),fCLd=tf('America/Santiago',{weekday:'short',day:'numeric',month:'short'});
+
+const WINDOWS=[
+ ['27 dic','Empezamos. Una ventana por día hasta que llegues. Prohibido abrir con trampa: me voy a dar cuenta 👀'],
+ ['28 dic','Cuando fui a Lima contaba las horas para verte. Ahora las cuento desde acá, al revés, y es igual de lindo.'],
+ ['29 dic','Tengo una lista de lugares para mostrarte, pero el que más me importa es el más simple: tú en mi casa, tomando desayuno conmigo.'],
+ ['30 dic','Te prometo frío de cordillera, como te gusta. Y si igual te da frío, también tengo abrazos 🫂'],
+ ['31 dic','Último día del año. El próximo empieza con una cuenta regresiva hacia ti.'],
+ ['1 ene','Feliz año nuevo. Mi primer deseo del año llega en siete días ✨'],
+ ['2 ene','Estoy preparando la casa para que se sienta un poco tuya también.'],
+ ['3 ene','Me acordé de Huaraz: el frío, la altura y lo fácil que fue estar contigo. Quiero más de eso.'],
+ ['4 ene','Tarea: algo abrigado en la maleta. Y espacio libre, por si te quieres llevar algo de acá.'],
+ ['5 ene','Dos días. Ya revisé el horario de tu vuelo más veces de las que voy a admitir 🙈'],
+ ['6 ene','Mañana. Antes de dormir, abre esta página con internet y agrégala a tu inicio: así me llevas contigo en el avión.'],
+ ['7 ene','Hoy. Esta noche, por primera vez en mucho tiempo, no nos vamos a despedir por teléfono ❤️']
+];
+const LISTS={
+ aero:{title:'Rumbo al aeropuerto',steps:[
+  ['camino','Camino al aeropuerto','Dile al taxista que no hay apuro… mentira, sí hay: alguien te espera hace meses 🚕💨'],
+  ['maleta','Maleta entregada','Tu maleta viaja sola un rato, pero si se pierde lo tomaré como una señal 🤭'],
+  ['migra','Migración y seguridad','Probablemente pasaste sin declarar nada, pero espero que a mí me declares todo 🥰'],
+  ['aborda','Abordando','Ponte cómoda y modo avión sin miedo ✈️ Yo me quedo contigo en esta pantalla hasta que aterrices.']]},
+ llega:{title:'Al aterrizar',steps:[
+  ['aterriza','Aterrizó el avión','Bienvenida a Chile 🇨🇱 Por fin el mismo país, la misma hora y unos pocos metros entre nosotros.'],
+  ['migracl','Migración Chile','Sello en el pasaporte. Motivo del viaje: verme. No se aceptan otras respuestas 😌'],
+  ['bolso','Maleta recogida','No importa si tarda. Ya estás acá, a unos metros n.n'],
+  ['sale','Saliendo','Mira hacia la salida de llegadas.']]}
+};
+const EXIT=['Mira hacia la salida de llegadas 👀','Busca al que sonríe como tonto 😁','Meses esperando este abrazo 🫂','Ya estás aquí. Ya estamos ❤️'];
+const FLIGHT=[
+ {f:.02,lat:-12.11,lon:-77.03,sc:'pyr',say:'abajo, en medio de Miraflores, queda una pirámide de adobe de más de 1.500 años. Lima se despide de ti con historia.',t:'Huaca Pucllana',d:'La cultura Lima la levantó entre los años 200 y 700 con millones de adobes puestos de canto, como libros en un estante.'},
+ {f:.05,lat:-12.26,lon:-76.9,sc:'temple',say:'a tu izquierda queda Pachacámac, donde la gente viajaba para consultar a un oráculo. Yo no necesito oráculo: ya sé cómo termina este vuelo 💛',t:'Santuario de Pachacámac',d:'Fue uno de los centros religiosos más importantes de la costa durante más de mil años, antes y durante el tiempo de los incas.'},
+ {f:.08,lat:-13.41,lon:-76.13,sc:'cajon',say:'vas sobre Chincha, cuna del festejo y la música afroperuana. En Rancagua vas a aprender otro tipo de pasos 💃',t:'Chincha',d:'El distrito de El Carmen es el corazón de la cultura afroperuana: cajón, festejo y zapateo.'},
+ {f:.10,lat:-14.09,lon:-75.76,sc:'oasis',say:'pasas cerca de Huacachina, una laguna en pleno desierto. Omitiendo que casi muero, así imagino mi casa cuando llegues: un lugar deseado.',t:'Oasis de Huacachina',d:'Una laguna natural a 5 km de Ica, rodeada de dunas que superan los 100 m de alto.'},
+ {f:.14,lat:-14.92,lon:-74.85,sc:'dune',say:'a tu izquierda está Cerro Blanco, una de las dunas más altas del mundo. Ni ella es tan alta como mis ganas de verte.',t:'Cerro Blanco, Nazca',d:'Su cima llega a 2.078 m sobre el mar y tiene más de 1.100 m desde la base.'},
+ {f:.17,lat:-15.13,lon:-75.3,sc:'condor',say:'en San Fernando, los cóndores bajan de la cordillera hasta el mar. Hay viajes largos que valen totalmente la pena 🦅',t:'Reserva Nacional San Fernando',d:'Uno de los pocos lugares donde el cóndor andino se ve junto al océano, entre lobos marinos y acantilados.'},
+ {f:.21,lat:-16.29,lon:-71.41,sc:'volc',say:'tierra adentro, el volcán Misti cuida Arequipa, la Ciudad Blanca.',t:'Misti y Arequipa',d:'El Misti mide 5.822 m. Arequipa está construida con sillar, una piedra volcánica blanca que le da su apodo.'},
+ {f:.29,lat:-18.24,lon:-69.16,sc:'lake',say:'acabas de entrar al cielo chileno. Bienvenida 🇨🇱 Allá arriba a tu izquierda está el lago Chungará, con frío de verdad.',t:'Lago Chungará',d:'A 4.517 m, es uno de los lagos más altos del mundo, a los pies del volcán Parinacota (6.348 m).'},
+ {f:.32,lat:-18.48,lon:-70.31,sc:'morro',say:'abajo está Arica, la ciudad de la eterna primavera. Aquí casi nunca llueve, pero yo igual ando con el corazón nublado de tanto esperarte ☁️',t:'Arica',d:'Es una de las ciudades más secas del planeta: en un año normal cae apenas un par de milímetros de lluvia.'},
+ {f:.38,lat:-19.95,lon:-69.63,sc:'geo',say:'en un cerro del desierto hay un gigante dibujado hace siglos. Lleva todo ese tiempo mirando al cielo; yo llevo meses mirando el calendario.',t:'Gigante de Atacama',d:'En el cerro Unita, es una de las figuras humanas prehistóricas más grandes del mundo: mide más de 80 m.'},
+ {f:.41,lat:-20.49,lon:-69.33,sc:'lemon',say:'tierra adentro está Pica, un oasis famoso por sus limones. Con ellos se hace pisco sour 🍋 (con pisco sin apellidos 👀)',t:'Oasis de Pica',d:'Sus pequeños limones de cáscara fina son de los más apreciados de Chile, y el pueblo tiene pozas termales en pleno desierto.'},
+ {f:.45,lat:-22.29,lon:-68.9,sc:'pit',say:'a tu izquierda queda Chuquicamata, una de las minas de cobre a tajo abierto más grandes del mundo.',t:'Chuquicamata',d:'Su rajo mide varios kilómetros de largo y más de 1 km de profundidad. Hoy gran parte de la mina funciona bajo tierra.'},
+ {f:.48,lat:-22.33,lon:-68.01,sc:'geyser',say:'debajo está el Atacama. Tierra adentro, El Tatio despierta cada madrugada con decenas de géiseres humeando ♨️',t:'Géiseres del Tatio',d:'A unos 4.300 m de altura, es el campo de géiseres más grande del hemisferio sur.'},
+ {f:.52,lat:-23.03,lon:-67.75,sc:'alma',say:'a 5.000 metros, 66 antenas escuchan el universo. Yo quiero escucharte sin necesidad de antenas 📡',t:'Observatorio ALMA',d:'En el llano de Chajnantor, sus 66 antenas trabajan juntas como un solo radiotelescopio gigante.'},
+ {f:.56,lat:-23.5,lon:-68.25,sc:'salt',say:'pasas cerca del Salar de Atacama, lleno de flamencos rosados. ¿Sabes por qué levantan una pata para dormir? 🦩',t:'Salar de Atacama',d:'Es el salar más grande de Chile, con unos 3.000 km², y sus lagunas son refugio de tres especies de flamencos.'},
+ {f:.65,lat:-27.11,lon:-68.54,sc:'peak',say:'pasas a la altura del Ojos del Salado, el volcán más alto del planeta. Tranquila, no está en nuestros planes 😅',t:'Nevado Ojos del Salado',d:'Con 6.893 m en la frontera con Argentina, es el volcán más alto del mundo.'},
+ {f:.68,lat:-27.11,lon:-70.86,sc:'beach',say:'abajo, Bahía Inglesa tiene el agua tan turquesa que parece el Caribe. Deberíamos ir algún día 🏖️',t:'Bahía Inglesa',d:'Cerca de Caldera, es famosa por su arena blanca, su agua calma y por los fósiles marinos que aparecen en sus alrededores.'},
+ {f:.73,lat:-29.25,lon:-71.47,sc:'peng',say:'frente a La Higuera, en unas islas, viven pingüinos de Humboldt. Suelen quedarse con la misma pareja por años. Buen ejemplo 🐧',t:'Reserva Pingüino de Humboldt',d:'Las islas Choros, Damas y Chañaral protegen una de las mayores colonias de esta especie, además de delfines nariz de botella.'},
+ {f:.88,lat:-34.08,lon:-70.38,sc:'town',say:'empezaste a bajar. Abajo está Santiago, entre dos cordilleras, y yo estoy en el aeropuerto esperándote 🥹',t:'Sewell, a 60 km de Rancagua',d:'La ciudad de las escaleras, construida en plena montaña para la mina El Teniente. Patrimonio de la Humanidad desde 2006.'}
+];
+const MORE={
+ 'Huaca Pucllana':['Su nombre viene del quechua pukllay, «jugar»: se cree que era un lugar de juegos rituales. Siglos después, los wari la reutilizaron como cementerio. Hoy tiene un museo de sitio y, de noche, la pirámide iluminada se ve desde un restaurante al lado.','Huaca Pucllana'],
+ 'Santuario de Pachacámac':['Está en el valle de Lurín, a unos 30 km al sur de Lima. Los incas construyeron ahí su Templo del Sol, y en 1533 Hernando Pizarro llegó buscando el oro del oráculo. Desde 2016 tiene un museo de sitio moderno.','Pachacámac santuario'],
+ 'Chincha':['Cada verano, El Carmen celebra el Verano Negro, una fiesta de música y danza afroperuana. Cerca está la Hacienda San José, del siglo XVII, que conserva túneles y memoria de la esclavitud en la costa.','El Carmen Chincha'],
+ 'Oasis de Huacachina':['Una leyenda cuenta que la laguna nació de las lágrimas de una princesa que hoy vive en ella como sirena. Es la capital del sandboard y los tubulares en el Perú, y durante años apareció en el billete de 50 soles.','Huacachina'],
+ 'Cerro Blanco, Nazca':['Subirlo a pie toma varias horas de arena, pero la bajada en sandboard es de las más largas del mundo. Queda a pocos kilómetros de las líneas de Nazca.','Cerro Blanco Nazca'],
+ 'Reserva Nacional San Fernando':['Fue creada en 2011 en la costa de Ica. Además de cóndores, ahí conviven guanacos, lobos marinos y pingüinos de Humboldt, todo en el mismo paisaje de desierto y mar.','Reserva Nacional San Fernando'],
+ 'Misti y Arequipa':['Su última erupción importante fue en el siglo XV, en tiempos de los incas. El centro histórico de Arequipa es Patrimonio de la Humanidad desde 2000, y el Monasterio de Santa Catalina es casi una pequeña ciudad dentro de la ciudad.','Volcán Misti'],
+ 'Lago Chungará':['Está dentro del Parque Nacional Lauca, una reserva de la biósfera. Frente al lago se levantan los Payachatas, los volcanes gemelos Parinacota y Pomerape, y en sus orillas se ven vicuñas, flamencos y taguas.','Lago Chungará'],
+ 'Arica':['Sobre la ciudad se alza el Morro de Arica, un acantilado de más de 100 m que mira al Pacífico. La catedral de San Marcos fue fabricada en Francia en piezas de hierro y se atribuye a los talleres de Gustave Eiffel.','Morro de Arica'],
+ 'Gigante de Atacama':['Está en el cerro Unita, cerca de Huara, y se cree que fue hecho entre los años 1000 y 1400. Una hipótesis dice que funcionaba como calendario: según dónde se ponía la luna respecto a su cabeza, se sabía la época del año.','Gigante de Atacama'],
+ 'Oasis de Pica':['En medio del desierto tiene la Cocha Resbaladero, una poza de agua termal entre rocas. Además de limones, el oasis produce mangos y guayabas.','Oasis de Pica'],
+ 'Chuquicamata':['El campamento donde vivían los trabajadores se trasladó a Calama en los años 2000 por la contaminación. Desde 2019, la mayor parte de la extracción se hace en una mina subterránea bajo el antiguo rajo.','Chuquicamata'],
+ 'Géiseres del Tatio':['Tiene alrededor de 80 géiseres activos. La mejor hora es al amanecer, con temperaturas bajo cero, cuando el vapor contrasta con el aire helado. Queda a unos 90 km de San Pedro de Atacama.','Géiseres del Tatio'],
+ 'Observatorio ALMA':['Se inauguró en 2013 y es un proyecto de Europa, Norteamérica y Asia del Este. Sus antenas pesan unas 100 toneladas cada una y se mueven con dos enormes camiones transportadores para cambiar la forma del telescopio.','Observatorio ALMA'],
+ 'Salar de Atacama':['Bajo su costra de sal hay una de las mayores reservas de litio del mundo. En la laguna Chaxa se ven flamencos de cerca, y en la laguna Cejar el agua es tan salada que uno flota sin esfuerzo.','Salar de Atacama flamencos'],
+ 'Nevado Ojos del Salado':['Es la segunda montaña más alta de América, después del Aconcagua. Un equipo chileno llevó un vehículo hasta unos 6.688 m en sus faldas, un récord mundial de altura para un auto.','Ojos del Salado'],
+ 'Bahía Inglesa':['Su nombre viene de los corsarios ingleses que se refugiaban en la bahía en el siglo XVII. En la zona se han encontrado fósiles marinos, incluidos dientes de tiburones gigantes de hace millones de años.','Bahía Inglesa'],
+ 'Reserva Pingüino de Humboldt':['Fue creada en 1990. Desde Punta de Choros salen botes para ver pingüinos, lobos marinos, chungungos y, con suerte, delfines. Isla Damas tiene playas de arena blanca.','Reserva Pingüino de Humboldt'],
+ 'Sewell, a 60 km de Rancagua':['La fundó en 1904 la Braden Copper Company. No tiene calles: todo se recorre por escaleras y pasarelas. Llegó a tener unos 15.000 habitantes y sirve a El Teniente, la mina subterránea de cobre más grande del mundo.','Sewell Chile']
+};
+const WEEKS=[
+ [CHILE0+DAY,'7 al 13 ene','Rancagua sin apuro: la casa, el barrio y mis rutinas, para que te quedes con las que te gusten.'],
+ [Date.UTC(2027,0,14,3),'14 al 20 ene','Cajón del Maipo: cordillera, frío y tú abrigada a mi lado.'],
+ [Date.UTC(2027,0,21,3),'21 al 27 ene','Valparaíso: cerros, escaleras y el mar al atardecer.'],
+ [Date.UTC(2027,0,28,3),'28 ene al 3 feb','Lo que tú elijas. Esta semana mandas tú.'],
+ [Date.UTC(2027,1,4,3),'4 al 7 feb','Los últimos días, despacio y sin mirar el reloj.']
+];
+
+let st={sim:null,marks:{},notes:[]};
+let openDay=null,exitI=0,lastPh=null,viewI=null,role=null,login=false;
+const NTFY='https://ntfy.sh',TOPIC_H='viajelu-d86486d710da-h',TOPIC_L='viajelu-d86486d710da-lu',PAGE='https://hectorjacob.github.io/viaje-lu/';
+const TEST=/prueba/.test(location.hash+location.search);
+let outbox=[],remoteMarks=[],swReady=false;
+const PASSHASH='966dd4d7feb76a23ae0f371dfdebd423314fcbce36e8a857f988d66d1af4b086';
+try{role=localStorage.getItem('lu-role')}catch(e){}
+function setRole(r){role=r;try{r?localStorage.setItem('lu-role',r):localStorage.removeItem('lu-role')}catch(e){}}
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const now=()=>st.sim==null?Date.now():st.sim;
+function save(){try{localStorage.setItem('lu-marks',JSON.stringify(st.marks));localStorage.setItem('lu-notes',JSON.stringify(st.notes));localStorage.setItem('lu-outbox',JSON.stringify(outbox));localStorage.setItem('lu-remote',JSON.stringify(remoteMarks))}catch(e){}}
+function load(){try{st.marks=JSON.parse(localStorage.getItem('lu-marks')||'{}')||{};st.notes=JSON.parse(localStorage.getItem('lu-notes')||'[]')||[];outbox=JSON.parse(localStorage.getItem('lu-outbox')||'[]')||[];remoteMarks=JSON.parse(localStorage.getItem('lu-remote')||'[]')||[]}catch(e){}}
+
+/* ---------- ilustraciones provisorias ---------- */
+function scene(k){
+  const sky={alma:'#24304f',geyser:'#f7b49f',lake:'#bfe6f2',peak:'#cfe9f3',peng:'#bfe6f2',town:'#cfe9f3',condor:'#cfe9f3',morro:'#bfe6f2',beach:'#bfe6f2',salt:'#cfe9f3',pit:'#cfe9f3',cajon:'#ffd27a'}[k]||'#fbd0c1';
+  let g='';
+  if(k==='pyr'){g='<rect y="120" width="320" height="40" fill="#e9b48f"/>'+[0,1,2,3,4].map(i=>`<rect x="${70+i*14}" y="${120-i*14}" width="${180-i*28}" height="14" fill="${i%2?'#b9744c':'#c8835a'}"/>`).join('')+'<rect x="10" y="88" width="34" height="32" fill="#8a91a8"/><rect x="262" y="76" width="42" height="44" fill="#8a91a8"/>'}
+  if(k==='oasis'){g='<path d="M0 110 Q60 60 130 100 T320 90 V160 H0Z" fill="#f0b07f"/><ellipse cx="170" cy="128" rx="70" ry="16" fill="#5fb7d6"/><path d="M120 120 V88 M220 122 V92" stroke="#5a4130" stroke-width="4"/><path d="M104 90 Q120 78 136 90 M204 94 Q220 82 236 94" stroke="#3f8a5a" stroke-width="7" fill="none"/>'}
+  if(k==='dune'){g='<path d="M0 150 Q120 20 200 70 Q260 100 320 130 V160 H0Z" fill="#f3c08f"/><path d="M0 150 Q120 20 200 70" stroke="#d98d5a" stroke-width="3" fill="none"/>'}
+  if(k==='volc'||k==='lake'||k==='peak'){const h=k==='peak'?18:40;g=`<path d="M40 140 L160 ${h} L280 140Z" fill="#24304f"/><path d="M${160-(140-h)*.28} ${h+(140-h)*.24} L160 ${h} L${160+(140-h)*.28} ${h+(140-h)*.24} L170 ${h+(140-h)*.18} L150 ${h+(140-h)*.2}Z" fill="#fff"/>`+(k==='lake'?'<ellipse cx="160" cy="146" rx="150" ry="14" fill="#4aa8c9"/>':'<rect y="138" width="320" height="22" fill="#e8d8c9"/>')+(k==='volc'?[0,1,2,3,4,5].map(i=>`<rect x="${40+i*42}" y="${128-(i%3)*6}" width="28" height="${14+(i%3)*6}" fill="#fff"/>`).join(''):'')}
+  if(k==='geyser'){g='<rect y="120" width="320" height="40" fill="#c98a6a"/>'+[60,150,240].map((x,i)=>`<circle cx="${x}" cy="${70-i%2*12}" r="${24+i*3}" fill="#fff" opacity=".85"/><circle cx="${x+14}" cy="${48-i%2*12}" r="16" fill="#fff" opacity=".7"/><rect x="${x-3}" y="90" width="6" height="30" fill="#fff" opacity=".8"/>`).join('')}
+  if(k==='alma'){g='<rect y="128" width="320" height="32" fill="#b97a5b"/>'+[[30,20],[90,46],[150,14],[210,38],[270,24],[120,60],[250,64]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="1.8" fill="#fff"/>`).join('')+[50,130,210,280].map(x=>`<rect x="${x-3}" y="104" width="6" height="26" fill="#e9ecf5"/><path d="M${x-26} 92 Q${x} 122 ${x+26} 92Z" fill="#fff"/>`).join('')}
+  if(k==='peng'){g='<rect y="108" width="320" height="52" fill="#3f8fb5"/><path d="M180 108 Q220 60 280 70 Q310 80 320 108Z" fill="#8b7a6e"/>'+[90,118].map((x,i)=>`<ellipse cx="${x}" cy="${100-i*4}" rx="11" ry="20" fill="#1b1f33"/><ellipse cx="${x}" cy="${104-i*4}" rx="6" ry="13" fill="#fff"/><circle cx="${x}" cy="${80-i*4}" r="7" fill="#1b1f33"/><path d="M${x+5} ${80-i*4} l8 2 l-8 2Z" fill="#ef6a4c"/>`).join('')+'<rect y="118" width="320" height="42" fill="#3f8fb5"/>'}
+  if(k==='town'){g='<path d="M0 160 L0 70 L90 30 L200 80 L320 40 V160Z" fill="#24304f"/>'+[['#ef6a4c',40,110],['#8fd3e8',80,96],['#ffd27a',120,84],['#fff',160,96],['#ef6a4c',200,108],['#8fd3e8',240,96]].map(([c,x,y])=>`<rect x="${x}" y="${y}" width="30" height="${160-y}" fill="${c}"/><rect x="${x+8}" y="${y+8}" width="6" height="8" fill="#24304f"/>`).join('')+'<path d="M28 160 L270 82" stroke="#fff" stroke-width="3" stroke-dasharray="6 4"/>'}
+  if(k==='temple'){g='<rect y="122" width="320" height="38" fill="#e9b48f"/><path d="M60 122 L80 92 H240 L260 122Z" fill="#c8835a"/><path d="M100 92 L112 70 H208 L220 92Z" fill="#b9744c"/><rect x="146" y="50" width="28" height="20" fill="#a8613d"/><rect y="140" width="320" height="20" fill="#5fb7d6"/>'}
+  if(k==='cajon'){g='<rect y="130" width="320" height="30" fill="#c8835a"/><rect x="118" y="40" width="84" height="96" rx="4" fill="#8a4f2e"/><circle cx="160" cy="70" r="12" fill="#3b2416"/>'+[0,1,2].map(i=>`<path d="M${70-i*14} ${70+i*10} q-12 10 0 20" stroke="#fff" stroke-width="4" fill="none"/><path d="M${250+i*14} ${70+i*10} q12 10 0 20" stroke="#fff" stroke-width="4" fill="none"/>`).join('')}
+  if(k==='condor'){g='<path d="M0 160 V80 L60 60 L120 100 L120 160Z" fill="#8b7a6e"/><rect x="120" y="118" width="200" height="42" fill="#3f8fb5"/><path d="M170 60 q25 -18 45 0 q20 -18 45 0" stroke="#1b1f33" stroke-width="6" fill="none" stroke-linecap="round"/><circle cx="215" cy="61" r="5" fill="#fff"/>'}
+  if(k==='morro'){g='<rect y="112" width="320" height="48" fill="#3f8fb5"/><path d="M150 160 V70 Q200 50 320 64 V160Z" fill="#c98a6a"/><rect x="232" y="44" width="4" height="22" fill="#1b1f33"/><path d="M236 44 h18 v10 h-18Z" fill="#ef6a4c"/>'+[20,60,100].map(x=>`<rect x="${x}" y="98" width="24" height="14" fill="#fff"/>`).join('')}
+  if(k==='geo'){g='<path d="M0 160 Q160 30 320 160Z" fill="#d9a67e"/><g stroke="#7a4a2c" stroke-width="3" fill="none"><rect x="146" y="64" width="28" height="22"/><path d="M150 64 l-6 -14 M160 64 v-16 M170 64 l6 -14 M160 86 v30 M160 96 l-20 10 M160 96 l20 10 M160 116 l-12 22 M160 116 l12 22"/></g>'}
+  if(k==='lemon'){g='<rect y="124" width="320" height="36" fill="#e9c79a"/>'+[60,160,260].map(x=>`<rect x="${x-4}" y="92" width="8" height="34" fill="#6b4a2f"/><circle cx="${x}" cy="78" r="34" fill="#4c9a5f"/><circle cx="${x-12}" cy="74" r="6" fill="#ffd84a"/><circle cx="${x+14}" cy="86" r="6" fill="#ffd84a"/><circle cx="${x+4}" cy="62" r="6" fill="#ffd84a"/>`).join('')}
+  if(k==='pit'){g='<rect y="40" width="320" height="120" fill="#c98a6a"/>'+[0,1,2,3,4].map(i=>`<ellipse cx="160" cy="108" rx="${150-i*28}" ry="${54-i*10}" fill="${i%2?'#b9744c':'#a8613d'}"/>`).join('')+'<ellipse cx="160" cy="108" rx="14" ry="5" fill="#5fb7d6"/>'}
+  if(k==='salt'){g='<rect y="110" width="320" height="50" fill="#f4efe8"/><path d="M0 110 L50 70 L90 100 L150 50 L210 100 L320 72 V110Z" fill="#b97a5b"/><ellipse cx="170" cy="134" rx="90" ry="10" fill="#8fd3e8"/>'+[130,170,205].map(x=>`<path d="M${x} 134 v-22 q0 -10 8 -12 q-2 -10 6 -10" stroke="#ff8fa3" stroke-width="3" fill="none"/><ellipse cx="${x+2}" cy="112" rx="9" ry="6" fill="#ff8fa3"/>`).join('')}
+  if(k==='beach'){g='<rect y="80" width="320" height="50" fill="#3fc6c9"/><rect y="104" width="320" height="26" fill="#7fe0d9"/><path d="M0 128 Q160 112 320 130 V160 H0Z" fill="#fbf1de"/><circle cx="262" cy="44" r="18" fill="#ffd84a"/>'}
+  return `<svg viewBox="0 0 320 160" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="320" height="160" fill="${sky}"/>${g}</svg>`;
+}
+
+/* ---------- mapa ---------- */
+const LON0=-79.5,LAT0=-10.5,K=28,W=13*K,H=25*K;
+const P=(lon,lat)=>[(lon-LON0)*K,(LAT0-lat)*K];
+const pts=a=>a.map(p=>P(p[0],p[1]).map(n=>n.toFixed(1)).join(',')).join(' ');
+const COAST=[[-77.95,-10.5],[-77.15,-12.05],[-76.25,-13.7],[-75.95,-14.5],[-75.15,-15.35],[-74,-15.9],[-72.7,-16.6],[-71.35,-17.65],[-70.32,-18.45],[-70.2,-19.6],[-70.15,-20.25],[-70.2,-21.4],[-70.22,-22.1],[-70.45,-23],[-70.42,-23.65],[-70.5,-24.5],[-70.5,-25.4],[-70.65,-26.35],[-70.85,-27.1],[-71.15,-28],[-71.25,-28.5],[-71.35,-29.3],[-71.35,-29.95],[-71.65,-30.6],[-71.55,-31.4],[-71.5,-31.9],[-71.45,-32.4],[-71.62,-33.03],[-71.65,-33.6],[-71.8,-34.2],[-72.05,-35.5]];
+const ANDES=[[-75.9,-11],[-75.6,-12.5],[-74.6,-14],[-72.6,-15.4],[-70.9,-16.5],[-69.6,-18],[-68.8,-20],[-68.2,-22],[-68,-24],[-68.5,-26],[-69,-28],[-69.8,-30],[-70,-32],[-70.05,-33],[-70.15,-34.2],[-70.35,-35.5]];
+const CITIES=[['Lima',-77.03,-12.05,1],['Arequipa',-71.54,-16.4],['Arica',-70.3,-18.48],['Antofagasta',-70.4,-23.65],['La Serena',-71.25,-29.9],['Santiago',-70.67,-33.45,1],['Rancagua',-70.74,-34.17,1]];
+const A=P(-77.11,-12.02),B=P(-70.79,-33.39),C=P(-76.2,-23.5);
+const q=(t,i)=>(1-t)**2*A[i]+2*(1-t)*t*C[i]+t*t*B[i];
+const dq=(t,i)=>2*(1-t)*(C[i]-A[i])+2*t*(B[i]-C[i]);
+function peaks(){
+  let o='';
+  for(let i=0;i<ANDES.length-1;i++){
+    const a=P(...ANDES[i]),b=P(...ANDES[i+1]),n=Math.max(2,Math.round(Math.hypot(b[0]-a[0],b[1]-a[1])/16));
+    for(let j=0;j<n;j++){const x=a[0]+(b[0]-a[0])*j/n+((i+j)%2?5:-4),y=a[1]+(b[1]-a[1])*j/n,s=9+((i*3+j)%3)*2;
+      o+=`<path d="M${x-s},${y+s*.8} L${x},${y-s} L${x+s},${y+s*.8}Z" fill="#24304f"/><path d="M${x-s*.36},${y-s*.28} L${x},${y-s} L${x+s*.36},${y-s*.28}Z" fill="#fff"/>`}
+  }
+  return o;
+}
+function drawMap(){
+  const route=`M${A[0]},${A[1]} Q${C[0]},${C[1]} ${B[0]},${B[1]}`,tt=P(-69.4,-15.8),oc=P(-78.6,-20);
+  let s=`<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid meet" role="img">
+  <rect width="${W}" height="${H}" fill="#e4583a"/>
+  <polygon points="${pts(COAST)} ${pts([[-66,-35.5],[-66,-10.5]])}" fill="#fbd6c9"/>
+  <ellipse cx="${tt[0]}" cy="${tt[1]}" rx="9" ry="5" fill="#8fd3e8" transform="rotate(-35 ${tt[0]} ${tt[1]})"/>
+  <polyline points="${[P(-70.37,-18.35),P(-69.45,-17.5),P(-69.1,-16.9)].map(p=>p.join(',')).join(' ')}" fill="none" stroke="#1b1f33" stroke-width="1.2" stroke-dasharray="3 4" opacity=".5"/>
+  ${peaks()}
+  <text x="${oc[0]}" y="${oc[1]}" fill="#1b1f33" opacity=".55" font-size="15" font-style="italic" transform="rotate(-90 ${oc[0]} ${oc[1]})">Océano Pacífico</text>
+  <text x="${P(-73.2,-13.4)[0]}" y="${P(-73.2,-13.4)[1]}" fill="#1b1f33" opacity=".5" font-size="14" font-weight="600">PERÚ</text>
+  <text x="${P(-69.6,-21.4)[0]}" y="${P(-69.6,-21.4)[1]}" fill="#1b1f33" opacity=".5" font-size="14" font-weight="600">CHILE</text>
+  <path d="${route}" fill="none" stroke="#1b1f33" stroke-width="2.4" stroke-dasharray="2 7" stroke-linecap="round"/>
+  <path id="flown" d="${route}" fill="none" stroke="#1b1f33" stroke-width="3.4" stroke-linecap="round"/>`;
+  FLIGHT.forEach((e,i)=>{const [x,y]=P(e.lon,e.lat);s+=`<circle data-v="${i}" style="cursor:pointer" id="poi${i}" cx="${x}" cy="${y}" r="5" fill="#fff" stroke="#1b1f33" stroke-width="1.6" opacity=".35"/>`});
+  CITIES.forEach(([n,lon,lat,big])=>{const [x,y]=P(lon,lat);s+=`<circle cx="${x}" cy="${y}" r="${big?5.5:3.5}" fill="#1b1f33"/><text x="${x+9}" y="${y+5}" font-size="${big?17:13}" font-weight="${big?700:500}" fill="#1b1f33">${n}</text>`});
+  s+=`<g id="plane"><path d="M0,-15 L3,-4 L14,3 L14,6 L3,2 L2,10 L6,13 L6,15 L0,13 L-6,15 L-6,13 L-2,10 L-3,2 L-14,6 L-14,3 L-3,-4Z" fill="#fff" stroke="#1b1f33" stroke-width="1.4"/></g></svg>`;
+  $('map').innerHTML=s;
+  const fl=$('flown'),len=fl.getTotalLength();fl.style.strokeDasharray=len;fl.dataset.len=len;
+}
+function placePlane(f,cur,show){
+  const t=Math.min(1,Math.max(0,f)),x=q(t,0),y=q(t,1),ang=Math.atan2(dq(t,1),dq(t,0))*180/Math.PI+90;
+  $('plane').setAttribute('transform',`translate(${x},${y}) rotate(${ang})`);
+  const fl=$('flown');fl.style.strokeDashoffset=fl.dataset.len*(1-t);
+  FLIGHT.forEach((e,i)=>{const c=$('poi'+i);c.setAttribute('opacity',i<=cur?1:.35);c.setAttribute('fill',i===show?'#8fd3e8':'#fff');c.setAttribute('r',i===show?8:5)});
+}
+
+/* ---------- estado ---------- */
+function phase(t){if(t<DAYSTART)return'espera';if(t<DEP)return'dia';if(t<ARR)return'vuelo';if(t<RET)return'aca';return'fin'}
+function cd(ms,noDays){ms=Math.max(0,ms);const u=[[Math.floor(ms/DAY),'días'],[Math.floor(ms%DAY/HOUR),'horas'],[Math.floor(ms%HOUR/MIN),'min'],[Math.floor(ms%MIN/1000),'seg']];return(noDays?u.slice(1):u).map(([n,l])=>`<div><b>${n}</b><span>${l}</span></div>`).join('')}
+function curEvent(f){let c=-1;FLIGHT.forEach((e,i)=>{if(f>=e.f)c=i});return c}
+function activeList(t,ph){
+  if(ph==='dia'&&t>=AIRPORT)return'aero';
+  if((ph==='vuelo'&&t>=LANDLIST)||(ph==='aca'&&t<ARR+12*HOUR))return'llega';
+  return null;
+}
+function renderHero(t,ph){
+  const f=(t-DEP)/(ARR-DEP),cur=ph==='vuelo'?curEvent(f):-1,ev=FLIGHT[cur];
+  const T={espera:'Faltan días para verte',dia:'Hoy vuelas hacia mí',vuelo:'Vas volando',aca:'Ya estás en Chile',fin:'Gracias por venir'};
+  $('title').textContent=ev?'Vas volando y…':T[ph];
+  $('title').classList.toggle('small',!!ev);
+  $('say').hidden=!ev;if(ev)$('say').textContent=ev.say;
+  $('count').innerHTML=ph==='espera'||ph==='dia'?cd(ARR-t):ph==='vuelo'?cd(ARR-t,1):'';
+  let s='';
+  if(ph==='espera')s='La cuenta llega a cero cuando aterrices en Santiago.';
+  if(ph==='dia')s=t<AIRPORT?`Despegas a las ${fLima.format(DEP)}. A las 8:00 te espera algo aquí.`:`Despegas a las ${fLima.format(DEP)} hora de Lima.`;
+  if(ph==='vuelo'){const l=Math.round((ARR-t)/MIN);s=`${Math.round(f*100)} % del camino · faltan ${Math.floor(l/60)} h ${l%60} min · en Chile son las ${fCL.format(t)}`}
+  if(ph==='aca')s=`Hoy es nuestro día ${Math.floor((t-CHILE0)/DAY)+1} juntos.`;
+  if(ph==='fin')s='Este mes fue nuestro.';
+  $('status').textContent=s;
+  $('prog').hidden=ph!=='vuelo';$('progbar').style.width=Math.min(100,Math.max(0,f*100))+'%';
+  $('banner').hidden=!(ph==='dia'&&t<DEP-HOUR||ph==='espera'&&DAYSTART-t<DAY);
+  $('kick').textContent=ph==='aca'||ph==='fin'?'Rancagua · enero de 2027':'Lima → Santiago · jueves 7 de enero';
+  const passed=ph==='vuelo'?cur:ph==='aca'||ph==='fin'?FLIGHT.length-1:-1;
+  if(viewI!=null&&viewI>passed)viewI=null;
+  const show=viewI!=null?viewI:ph==='vuelo'?cur:-1,live=show===cur&&ph==='vuelo';
+  const fc=$('fact'),key=show+'|'+live;
+  if(show>=0){fc.hidden=false;if(fc.dataset.k!==key){fc.dataset.k=key;const e=FLIGHT[show],at=DEP+e.f*(ARR-DEP);
+    fc.innerHTML=scene(e.sc)+`<div><b>${live?'Ahora mismo':'Pasaste por aquí a las '+fCL.format(at)}</b><h3>${esc(e.t)}</h3><p>${esc(e.d)}</p>${live?'':`<p style="margin-top:10px;color:#fff;font-family:'Young Serif',serif;font-size:17px">…${esc(e.say)}</p>`}${!live&&ph==='vuelo'?'<button class="back" data-v="now">Volver a ahora</button>':''}<details class="more"><summary>Ver más</summary><p>${esc((MORE[e.t]||[''])[0])}</p><a href="https://es.wikipedia.org/w/index.php?search=${encodeURIComponent((MORE[e.t]||['',e.t])[1])}" target="_blank" rel="noopener">Wikipedia ↗</a></details><a class="photo" href="https://www.google.com/search?tbm=isch&q=${encodeURIComponent((MORE[e.t]||['',e.t])[1])}" target="_blank" rel="noopener">ver foto real ↗</a></div>`}}
+  else{fc.hidden=true;fc.dataset.k=''}
+  const tr=$('trail');tr.hidden=passed<1&&!(passed===0&&ph!=='vuelo');
+  if(!tr.hidden){$('trailT').textContent=ph==='vuelo'?'Lo que ya pasaste':'Revive tu vuelo';
+    const html=FLIGHT.slice(0,passed+1).map((e,i)=>`<button data-v="${i}" class="${i===show?'on':''}">${esc(e.t)}</button>`).join('');
+    if($('trailB').dataset.h!==html){$('trailB').innerHTML=html;$('trailB').dataset.h=html}}
+  const mapOn=t>=AIRPORT;$('map').hidden=!mapOn;$('heroWrap').classList.toggle('solo',!mapOn);
+  placePlane(ph==='espera'||ph==='dia'?0:Math.min(1,f),passed,show);
+  if(lastPh!==null&&ph==='aca'&&lastPh!=='aca'||lastPh===null&&ph==='aca'&&t<ARR+12*HOUR){fx.burst(140);fx.rain(6000)}
+  lastPh=ph;
+}
+function renderList(t,ph){
+  const k=role==='lu'?activeList(t,ph):null,box=$('list');
+  box.hidden=!k;if(!k)return;
+  const L=LISTS[k];
+  $('listTitle').textContent=L.title;
+  $('steps').innerHTML=L.steps.map(([id,lab])=>{const d=st.marks[id];return `<button class="step${d?' done':''}" data-m="${id}"><i>${d?'✓':''}</i><span>${esc(lab)}${d?`<small>${fCL.format(d)} hora de Chile</small>`:''}</span></button>`}).join('');
+  const last=[...L.steps].reverse().find(s=>st.marks[s[0]]);
+  const r=$('reply');r.hidden=!last;
+  if(last&&!(last[0]==='sale'))r.textContent=last[2];
+  if(last&&last[0]==='sale'&&!r.dataset.rot){r.textContent=EXIT[0]}
+}
+function renderDays(t){
+  const today=Math.floor((t-WIN0)/DAY);
+  $('days').innerHTML=WINDOWS.map(([d],i)=>{const lock=i>today,isT=i===today;
+    return `<button class="day${lock?' lock':''}${isT?' today':''}${openDay===i?' open':''}" data-d="${i}" ${lock?'disabled':''}><span>${esc(d)}</span><b>${lock?'·':i+1}</b><span>${lock?'Cerrada':isT?'Hoy':'Abrir'}</span></button>`}).join('');
+  const r=$('reveal');r.hidden=!(openDay!=null&&openDay<=today);
+  if(!r.hidden)r.innerHTML=`<small>${esc(WINDOWS[openDay][0])}</small>${esc(WINDOWS[openDay][1])}`;
+}
+function renderNotes(){
+  $('rancagua').hidden=!st.notes.length||now()>=ARR;
+  $('notes').innerHTML=st.notes.slice().sort((a,b)=>b.t-a.t).map(n=>`<li><b>${esc(fCLd.format(n.t))}, ${esc(fCL.format(n.t))}</b><p>${esc(n.x)}</p></li>`).join('');
+  $('luMarks').textContent=remoteMarks.length?remoteMarks.slice().sort((a,b)=>a.t-b.t).map(m=>`${m.x} (${fCLd.format(m.t)} ${fCL.format(m.t)})`).join(' · '):'Todavía nada. Se actualiza cada minuto.';
+}
+function renderMonth(t,ph){
+  const on=ph==='aca'||ph==='fin';$('month').hidden=!on;if(!on)return;
+  $('together').textContent=ph==='aca'?`Día ${Math.floor((t-CHILE0)/DAY)+1} juntos`:'';
+  $('weeks').innerHTML=WEEKS.map(([at,l,m],i)=>{const open=t>=at||i===0;return `<div class="week${open?'':' lock'}"><b>${esc(l)}${open?'':' · se revela ese día'}</b><p>${esc(m)}</p></div>`}).join('');
+}
+function render(){
+  const t=now(),ph=phase(t);
+  $('who').hidden=!!role&&!login;$('whoPick').hidden=login;$('whoLogin').hidden=!login;
+  $('hpanel').hidden=role!=='hector';$('switch').hidden=!role;$('sim').hidden=!TEST;
+  renderPrep(t);
+  renderHero(t,ph);renderList(t,ph);renderDays(t);renderNotes();renderMonth(t,ph);
+  $('espera').hidden=ph==='aca'||ph==='fin';
+  $('simNow').textContent=st.sim==null?'hora real':`${fCLd.format(t)} ${fCL.format(t)} (Chile)`;
+  [...$('chips').children].forEach(b=>b.classList.toggle('on',st.sim!=null&&+b.dataset.t===st.sim));
+}
+
+/* ---------- eventos ---------- */
+const PRESETS=[['Hoy real',null],['29 dic',Date.UTC(2026,11,29,17)],['Día del viaje, 7:30',Date.UTC(2027,0,7,12,30)],['8:00, aeropuerto',Date.UTC(2027,0,7,13,5)],['Despegue',Date.UTC(2027,0,7,20,32)],['Arequipa',Date.UTC(2027,0,7,21,12)],['Chungará',Date.UTC(2027,0,7,21,30)],['ALMA',Date.UTC(2027,0,7,22,16)],['15 min para aterrizar',Date.UTC(2027,0,7,23,45)],['Aterrizó',Date.UTC(2027,0,8,0,5)],['Día 10 juntos',Date.UTC(2027,0,16,15)]];
+$('chips').innerHTML=PRESETS.map(([l,t])=>`<button data-t="${t??''}">${l}</button>`).join('');
+$('chips').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;st.sim=b.dataset.t?+b.dataset.t:null;syncRange();render()});
+$('simRange').addEventListener('input',e=>{st.sim=SIM0+e.target.value*MIN;render()});
+$('beLu').addEventListener('click',()=>{setRole('lu');fx.burst(50,true);render()});
+$('beHector').addEventListener('click',()=>{login=true;render();setTimeout(()=>$('pass').focus(),30)});
+$('loginBack').addEventListener('click',()=>{login=false;$('loginErr').hidden=true;render()});
+$('switch').addEventListener('click',()=>{setRole(null);render();scrollTo(0,0)});
+$('loginForm').addEventListener('submit',async e=>{
+  e.preventDefault();
+  let h='';try{const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode($('pass').value));h=[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}catch(err){}
+  if(h===PASSHASH){setRole('hector');login=false;$('pass').value='';$('loginErr').hidden=true;render()}else $('loginErr').hidden=false;
+});
+$('reset').addEventListener('click',()=>{st.marks={};save();render()});
+$('noteAdd').addEventListener('click',async()=>{
+  const x=$('noteText').value.trim();if(!x)return;
+  $('noteMsg').textContent='Enviando…';
+  try{const r=await pub(TOPIC_H,'Mientras tanto, en Machalí',x,['nota','house']);
+    if(!r.ok)throw 0;const j=await r.json();addNote({id:j.id,t:j.time*1000,x});$('noteText').value='';$('noteMsg').textContent='Enviado ✓';fx.burst(20,true)}
+  catch(e){$('noteMsg').textContent='No se pudo enviar. Revisa la conexión.'}
+});
+function pub(topic,title,message,tags){return fetch(NTFY+'/',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({topic,title,message,tags,click:PAGE})})}
+function addNote(n){if(!st.notes.some(o=>o.id===n.id)){st.notes.push(n);save();render()}}
+async function pull(topic){const r=await fetch(`${NTFY}/${topic}/json?poll=1&since=all`,{cache:'no-store'});if(!r.ok)throw 0;return (await r.text()).split('\n').filter(Boolean).map(l=>{try{return JSON.parse(l)}catch(e){return null}}).filter(m=>m&&m.event==='message')}
+async function sync(){
+  if(!navigator.onLine)return;
+  try{(await pull(TOPIC_H)).forEach(m=>{if((m.tags||[]).includes('nota'))addNote({id:m.id,t:m.time*1000,x:m.message})})}catch(e){}
+  if(role==='hector'){try{(await pull(TOPIC_L)).forEach(m=>{if((m.tags||[]).includes('marca')&&!remoteMarks.some(o=>o.id===m.id))remoteMarks.push({id:m.id,t:m.time*1000,x:m.title.replace(/^Lu:\s*/,'')})});save();renderNotes()}catch(e){}}
+  flush();
+}
+async function flush(){
+  if(!navigator.onLine||!outbox.length)return;
+  for(const o of outbox.slice()){
+    try{const r=await pub(TOPIC_L,`Lu: ${o.label}${TEST?' [prueba]':''}`,`${o.reply}\n\nMarcado a las ${fCL.format(o.t)} hora de Chile${o.late?' (enviado al recuperar señal)':''}`,['marca','airplane']);
+      if(!r.ok)throw 0;outbox=outbox.filter(x=>x!==o);save()}catch(e){o.late=1;save();return}
+  }
+}
+addEventListener('online',sync);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)sync()});
+setInterval(()=>{if(!document.hidden)sync()},60000);
+document.addEventListener('click',async e=>{
+  const c=e.target.closest('[data-copy]');
+  if(c){try{await navigator.clipboard.writeText($(c.dataset.copy).textContent);c.textContent='Copiado ✓'}catch(err){c.textContent='Mantén presionado el texto para copiar'}}
+});
+$('testPush').addEventListener('click',async()=>{
+  try{const r=await pub(TOPIC_H,'Prueba de avisos','Si estás leyendo esto, los avisos funcionan. Nos vemos pronto 💌',['aviso','love_letter']);$('p3s').textContent=r.ok?'Enviado: debería llegarte en unos segundos.':'No se pudo enviar.'}catch(err){$('p3s').textContent='Necesitas internet para probar.'}
+});
+function renderPrep(t){
+  const show=role==='lu'&&t<DEP;$('prepLu').hidden=!show;if(!show)return;
+  const standalone=navigator.standalone||matchMedia('(display-mode: standalone)').matches;
+  $('p1').classList.toggle('ok',standalone);$('p1s').textContent=standalone?'Listo ✓':'';
+  $('p2').classList.toggle('ok',swReady&&standalone);$('p2s').textContent=swReady?(standalone?'Lista para modo avión ✓':'Guardada en Safari. Falta abrirme desde el ícono.'):'Todavía no: ábreme con internet.';
+}
+function syncRange(){$('simRange').value=Math.round((now()-SIM0)/MIN)}
+document.addEventListener('click',e=>{
+  const m=e.target.closest('[data-m]');
+  if(m){const id=m.dataset.m;if(st.marks[id])delete st.marks[id];else{st.marks[id]=now();const sp=[...LISTS.aero.steps,...LISTS.llega.steps].find(x=>x[0]===id);if(!outbox.some(o=>o.id===id))outbox.push({id,label:sp[1],reply:sp[2],t:st.marks[id]});setTimeout(flush,50);if(id==='sale'){fx.burst(160);fx.rain(8000)}else fx.burst(36,true)}save();render()}
+  const v=e.target.closest('[data-v]');
+  if(v){const ph=phase(now()),passed=ph==='vuelo'?curEvent((now()-DEP)/(ARR-DEP)):ph==='aca'||ph==='fin'?FLIGHT.length-1:-1,i=v.dataset.v==='now'?null:+v.dataset.v;if(i==null||i<=passed){viewI=i;render();$('fact').scrollIntoView({block:'nearest',behavior:'smooth'})}}
+  const d=e.target.closest('[data-d]');
+  if(d&&!d.disabled){if(openDay!==+d.dataset.d)fx.burst(14,true);openDay=+d.dataset.d;render()}
+});
+setInterval(()=>{const r=$('reply');if(r.hidden||!st.marks.sale||activeList(now(),phase(now()))!=='llega')return;r.dataset.rot=1;r.classList.add('fade');setTimeout(()=>{exitI=(exitI+1)%EXIT.length;r.textContent=EXIT[exitI];r.classList.remove('fade')},400)},4000);
+
+const fx=(()=>{
+  const cv=$('fx'),ctx=cv.getContext('2d'),P=[];let raf=0,rainUntil=0,dpr=1;
+  const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const COL=['#ffffff','#c81d4e','#ff9ec4','#8fd3e8','#24304f','#ffffff'];
+  const size=()=>{dpr=Math.min(2,devicePixelRatio||1);cv.width=innerWidth*dpr;cv.height=innerHeight*dpr};
+  size();addEventListener('resize',size);
+  function add(hOnly,top){const h=hOnly||Math.random()<.5;P.push({x:Math.random()*innerWidth,y:top?-20:innerHeight*.35*Math.random()-40,vx:(Math.random()-.5)*2.4,vy:top?1+Math.random()*1.5:-2+Math.random()*3,s:h?9+Math.random()*11:5+Math.random()*6,r:Math.random()*6.28,vr:(Math.random()-.5)*.2,c:COL[Math.random()*COL.length|0],h,l:0})}
+  function heart(x,y,s){ctx.beginPath();ctx.moveTo(x,y+s*.35);ctx.bezierCurveTo(x-s,y-s*.3,x-s*.5,y-s,x,y-s*.45);ctx.bezierCurveTo(x+s*.5,y-s,x+s,y-s*.3,x,y+s*.35);ctx.fill()}
+  function loop(){
+    ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,innerWidth,innerHeight);
+    if(Date.now()<rainUntil&&Math.random()<.5)add(Math.random()<.7,true);
+    for(let i=P.length-1;i>=0;i--){const p=P[i];p.vy+=.04;p.vx*=.995;p.x+=p.vx+Math.sin(p.l/18)*.5;p.y+=p.vy;p.r+=p.vr;p.l++;
+      if(p.y>innerHeight+30){P.splice(i,1);continue}
+      ctx.fillStyle=p.c;if(p.h)heart(p.x,p.y,p.s);else{ctx.save();ctx.translate(p.x,p.y);ctx.rotate(p.r);ctx.fillRect(-p.s/2,-p.s/4,p.s,p.s/2);ctx.restore()}}
+    if(P.length||Date.now()<rainUntil)raf=requestAnimationFrame(loop);else{raf=0;ctx.clearRect(0,0,innerWidth,innerHeight)}
+  }
+  const go=()=>{if(!raf)raf=requestAnimationFrame(loop)};
+  return{burst(n,top){if(reduce)return;for(let i=0;i<n;i++)add(!!top,!!top);go()},rain(ms){if(reduce)return;rainUntil=Date.now()+ms;go()}};
+})();
+
+function start(data){
+  load();
+  if(data&&data.marks)st.marks=data.marks;
+  if(data&&data.notes)st.notes=data.notes;
+  if(data&&'sim' in data)st.sim=data.sim;
+  $('topicH').textContent=TOPIC_H;$('topicL').textContent=TOPIC_L;
+  drawMap();syncRange();render();sync();
+  if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').then(()=>navigator.serviceWorker.ready).then(async()=>{try{swReady=await caches.has('lu-v1')}catch(e){}render()}).catch(()=>{})}
+  setInterval(()=>{if(st.sim==null)render();else renderHero(now(),phase(now()))},1000);
+  window.claude?.hot?.snapshot?.(()=>({sim:st.sim,marks:st.marks,notes:st.notes}));
+}
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+}
+</script>
+</body>
+</html>

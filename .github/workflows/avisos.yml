@@ -1,0 +1,20 @@
+name: Avisos para Lu
+on:
+  schedule:
+    - cron: '0 5 28-31 12 *'   # ventanas: medianoche de Lima (05:00 UTC)
+    - cron: '0 5 1-7 1 *'
+    - cron: '0 13 7 1 *'       # 7 ene 8:00 Lima: lista del aeropuerto
+    - cron: '50 23 7 1 *'      # 7 ene 20:50 Chile: lista de aterrizaje
+  workflow_dispatch:
+    inputs:
+      kind:
+        description: 'Tipo de aviso'
+        type: choice
+        options: [prueba, ventana, aeropuerto, aterrizaje]
+        default: prueba
+jobs:
+  aviso:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 scripts/aviso.py "${{ inputs.kind || 'auto' }}"
