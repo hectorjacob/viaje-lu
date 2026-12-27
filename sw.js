@@ -1,6 +1,6 @@
 // Guarda la página en el teléfono para que funcione en modo avión.
 // Al cambiar cualquier archivo, sube el número de versión.
-const CACHE = 'lu-v2';
+const CACHE = 'lu-v3';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icon-180.png', './icon-192.png', './icon-512.png'];
 const FONTS = 'https://fonts.googleapis.com/css2?family=Young+Serif&family=Figtree:wght@400;500;600;700&display=swap';
 

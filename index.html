@@ -3,13 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Lu viene a Chile</title>
+<title>Reencuentro en Chile &lt;3</title>
 <meta name="claude:search" content="Página de cuenta regresiva y seguimiento de un vuelo de Lima a Santiago. Muestra un mapa ilustrado de la costa con el avión avanzando según el horario, mensajes y datos de los lugares que se sobrevuelan, listas de etapas que se abren a cierta hora y ventanas diarias con mensajes. Paleta de atardecer coral con cordillera azul pizarra, como un calendario de Adviento combinado con un rastreador de vuelo.">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Lu viene">
+<meta name="apple-mobile-web-app-title" content="Reencuentro">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="theme-color" content="#ef6a4c">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -63,7 +63,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
   <div class="wrap" id="heroWrap">
     <div>
       <p class="kick" id="kick">Lima → Santiago · jueves 7 de enero</p>
-      <h1 id="title">Lu viene a Chile</h1>
+      <h1 id="title">Reencuentro en Chile &lt;3</h1>
       <p id="say" hidden></p>
       <div class="count" id="count"></div>
       <p class="status" id="status"></p>
@@ -610,7 +610,7 @@ function start(data){
   if(data&&'sim' in data)st.sim=data.sim;
   $('topicH').textContent=TOPIC_H;$('topicL').textContent=TOPIC_L;
   drawMap();syncRange();render();sync();
-  if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').then(()=>navigator.serviceWorker.ready).then(async()=>{try{swReady=await caches.has('lu-v2')}catch(e){}render()}).catch(()=>{})}
+  if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').then(()=>navigator.serviceWorker.ready).then(async()=>{try{swReady=await caches.has('lu-v3')}catch(e){}render()}).catch(()=>{})}
   setInterval(()=>{if(st.sim==null)render();else renderHero(now(),phase(now()))},1000);
   window.claude?.hot?.snapshot?.(()=>({sim:st.sim,marks:st.marks,notes:st.notes}));
 }
