@@ -143,12 +143,12 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
     <h2>Antes de viajar</h2>
     <p class="lead">Tres cositas para que esto te acompañe todo el camino.</p>
     <ol>
-      <li id="p1"><b>1. Llévame contigo</b><p>En Safari toca Compartir y luego "Agregar a inicio". Después ábreme siempre desde ese ícono.</p><p class="st" id="p1s"></p></li>
-      <li id="p2"><b>2. Modo avión</b><p>Ábreme una vez con internet desde el ícono, y quedo guardada en tu teléfono para el vuelo.</p><p class="st" id="p2s"></p></li>
-      <li id="p3"><b>3. Mis avisos</b><p>Instala ntfy, toca + y suscríbete a este canal. Así te aviso cuando se abra una ventana o cuando te escriba algo.</p>
+      <li id="p3"><b>1. Mis avisos</b><p>Instala ntfy, toca + y suscríbete a este canal. Así te aviso cuando se abra una ventana o cuando te escriba algo.</p>
         <p style="margin-top:10px"><code id="topicH"></code></p>
         <a class="btn" href="https://apps.apple.com/app/id1625396347" target="_blank" rel="noopener">Instalar ntfy</a> <button class="copy" data-copy="topicH">Copiar canal</button> <button class="btn" id="testPush" style="background:var(--slate);color:#fff">Probar aviso</button>
         <p class="st" id="p3s"></p></li>
+      <li id="p1"><b>2. Llévame contigo</b><p>En Safari toca Compartir y luego "Agregar a inicio". Después ábreme siempre desde ese ícono.</p><p class="st" id="p1s"></p></li>
+      <li id="p2"><b>3. Modo avión</b><p>Ábreme una vez con internet desde el ícono, y quedo guardada en tu teléfono para el vuelo.</p><p class="st" id="p2s"></p></li>
     </ol>
   </div>
 </section>
@@ -610,7 +610,7 @@ function start(data){
   if(data&&'sim' in data)st.sim=data.sim;
   $('topicH').textContent=TOPIC_H;$('topicL').textContent=TOPIC_L;
   drawMap();syncRange();render();sync();
-  if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').then(()=>navigator.serviceWorker.ready).then(async()=>{try{swReady=await caches.has('lu-v1')}catch(e){}render()}).catch(()=>{})}
+  if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').then(()=>navigator.serviceWorker.ready).then(async()=>{try{swReady=await caches.has('lu-v2')}catch(e){}render()}).catch(()=>{})}
   setInterval(()=>{if(st.sim==null)render();else renderHero(now(),phase(now()))},1000);
   window.claude?.hot?.snapshot?.(()=>({sim:st.sim,marks:st.marks,notes:st.notes}));
 }
