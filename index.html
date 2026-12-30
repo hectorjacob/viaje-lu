@@ -126,6 +126,12 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
 .day.open{outline:3px solid var(--ice);outline-offset:2px}
 .reveal{margin-top:18px;border-radius:18px;background:var(--bg);border:2px solid var(--coral);padding:20px 22px;font:400 21px/1.35 "Young Serif",serif}
 .reveal small{display:block;font:600 13px Figtree,sans-serif;color:var(--soft);margin-bottom:8px}
+.wimg{display:block;width:100%;max-height:70vh;object-fit:contain;border-radius:14px;margin:4px 0 16px;background:var(--card);min-height:200px}
+.riddle{margin:6px 0 18px;padding:16px;border-radius:14px;background:var(--card);font:16px/1.5 Figtree,sans-serif;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.riddle p{flex:1 1 100%}
+.riddle input{flex:1 1 180px;font:16px Figtree,sans-serif;padding:10px 12px;border-radius:10px;border:2px solid var(--line);min-height:44px;background:var(--bg);color:var(--ink)}
+.riddle button{border:0;border-radius:99px;padding:10px 18px;min-height:44px;background:var(--coral);color:var(--hi);font-weight:600}
+.riddle span{flex:1 1 100%;font-size:14px;color:var(--coral)}
 </style>
 <style>
 .prep{background:var(--bg)}
@@ -281,15 +287,15 @@ const WINDOWS=[
  ['27 dic','Empezamos. Una ventana por día hasta que llegues. Prohibido abrir con trampa: me voy a dar cuenta 👀'],
  ['28 dic','Cuando fui a Lima contaba las horas para verte. Ahora las cuento desde acá, al revés, y es igual de lindo.'],
  ['29 dic','Tengo una lista de lugares para mostrarte, pero el que más me importa es el más simple: tú en mi casa, tomando desayuno conmigo.'],
- ['30 dic','Te prometo frío de cordillera, como te gusta. Y si igual te da frío, también tengo abrazos 🫂'],
- ['31 dic','Último día del año. El próximo empieza con una cuenta regresiva hacia ti.'],
- ['1 ene','Feliz año nuevo. Mi primer deseo del año llega en siete días ✨'],
- ['2 ene','Estoy preparando la casa para que se sienta un poco tuya también.'],
- ['3 ene','Me acordé de Huaraz: el frío, la altura y lo fácil que fue estar contigo. Quiero más de eso.'],
- ['4 ene','Tarea: algo abrigado en la maleta. Y espacio libre, por si te quieres llevar algo de acá.'],
- ['5 ene','Dos días. Ya revisé el horario de tu vuelo más veces de las que voy a admitir 🙈'],
- ['6 ene','Mañana. Antes de dormir, abre esta página con internet y agrégala a tu inicio: así me llevas contigo en el avión.'],
- ['7 ene','Hoy. Esta noche, por primera vez en mucho tiempo, no nos vamos a despedir por teléfono ❤️']
+ ['30 dic','Me acordé de Huaraz. La montaña era enorme, las lagunas increíbles, pero tú eras la principal maravilla. Qué linda te ves siendo feliz en el frío.','rocas'],
+ ['31 dic','Último día del año. El próximo lo terminamos juntos.'],
+ ['1 ene','Feliz año nuevo ✨ Si me preguntan qué le pido al 2027, se vería como algo así: un espejo cualquiera, tú riendo y yo abrazándote apretadito. Más días así, por favor.','espejo'],
+ ['2 ene','Te prometo ir en busca de frío, como te gusta. Y si igual nos pasamos con el frío, también tengo abrazos 🫂'],
+ ['3 ene','Esta foto es solo cotidianeidad, y por eso me encanta. Tú concentrada, con tus lentes, en una noche cualquiera. Así de simple me tienes enamorado. Ya quiero pasar muchas noches así 🏡','lentes'],
+ ['4 ene','Tres días. Ya revisé el horario de tu vuelo más veces de las que voy a admitir 🙈'],
+ ['5 ene','Tarea: algo abrigado en la maleta 🧥 Quiero repetir esto: una laguna al fondo, tu nariz con la mía y yo sin ganas de irme. Una de mis favoritas.','laguna'],
+ ['6 ene','Mañana. Después de mucho tiempo, no nos vamos a despedir por teléfono ❤️'],
+ ['7 ene','Antes de dormir, abre esta página con internet y agrégala a tu inicio: así me llevas contigo en el avión. A la salida te estaré esperando 🦖','trex']
 ];
 const LISTS={
  aero:{title:'Rumbo al aeropuerto',steps:[
@@ -495,7 +501,14 @@ function renderDays(t){
   $('days').innerHTML=WINDOWS.map(([d],i)=>{const lock=i>today,isT=i===today;
     return `<button class="day${lock?' lock':''}${isT?' today':''}${openDay===i?' open':''}" data-d="${i}" ${lock?'disabled':''}><span>${esc(d)}</span><b>${lock?'·':i+1}</b><span>${lock?'Cerrada':isT?'Hoy':'Abrir'}</span></button>`}).join('');
   const r=$('reveal');r.hidden=!(openDay!=null&&openDay<=today);
-  if(!r.hidden)r.innerHTML=`<small>${esc(WINDOWS[openDay][0])}</small>${esc(WINDOWS[openDay][1])}`;
+  if(r.hidden){r.dataset.k='';return}
+  const [d,x,ph]=WINDOWS[openDay],k=openDay+'|'+!!photoKey;
+  if(r.dataset.k===k)return;r.dataset.k=k;
+  let pic='';
+  if(ph&&photoKey)pic=`<img class="wimg" id="wimg" alt="Foto de la ventana del ${esc(d)}">`;
+  if(ph&&!photoKey)pic=`<form class="riddle" id="riddle"><p>Esta ventana trae una foto. Para verla, responde:<br><b>¿Qué es un terapeuta?</b></p><input id="riddleIn" autocomplete="off" autocapitalize="off" aria-label="Respuesta"><button>Abrir</button><span id="riddleErr"></span></form>`;
+  r.innerHTML=`<small>${esc(d)}</small>${pic}${esc(x)}`;
+  if(ph&&photoKey)showPhoto(ph);
 }
 function renderNotes(){
   $('rancagua').hidden=!st.notes.length||now()>=ARR;
@@ -603,14 +616,39 @@ const fx=(()=>{
   return{burst(n,top){if(reduce)return;for(let i=0;i<n;i++)add(!!top,!!top);go()},rain(ms){if(reduce)return;rainUntil=Date.now()+ms;go()}};
 })();
 
-function start(data){
-  load();
+
+/* ---------- fotos cifradas ---------- */
+const CRYPT={salt:'/0QJ6lwH9TWwqwFRT9GGFg==',it:310000,ver:'nQ8k8GgQQv7smC/lo5lYBe2/icUu6sG6uUF6m2gQ'};
+let photoKey=null;const photoURL={};
+const b64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+const normA=s=>s.toLowerCase().normalize('NFD').replace(/[^a-z0-9]/g,'');
+async function decrypt(key,buf){const u=new Uint8Array(buf);return crypto.subtle.decrypt({name:'AES-GCM',iv:u.slice(0,12)},key,u.slice(12))}
+async function tryAnswer(ans){
+  const base=await crypto.subtle.importKey('raw',new TextEncoder().encode(normA(ans)),'PBKDF2',false,['deriveKey']);
+  const key=await crypto.subtle.deriveKey({name:'PBKDF2',hash:'SHA-256',salt:b64(CRYPT.salt),iterations:CRYPT.it},base,{name:'AES-GCM',length:256},true,['decrypt']);
+  await decrypt(key,b64(CRYPT.ver));
+  try{localStorage.setItem('lu-key',btoa(String.fromCharCode(...new Uint8Array(await crypto.subtle.exportKey('raw',key)))))}catch(e){}
+  return key;
+}
+async function loadKey(){try{const r=localStorage.getItem('lu-key');if(r)photoKey=await crypto.subtle.importKey('raw',b64(r),'AES-GCM',false,['decrypt'])}catch(e){}}
+async function showPhoto(name){
+  try{if(!photoURL[name]){const r=await fetch('fotos/'+name+'.bin');photoURL[name]=URL.createObjectURL(new Blob([await decrypt(photoKey,await r.arrayBuffer())],{type:'image/jpeg'}))}
+    const i=$('wimg');if(i)i.src=photoURL[name]}catch(e){const i=$('wimg');if(i)i.alt='No se pudo abrir la foto. Ábreme una vez con internet.'}
+}
+document.addEventListener('submit',async e=>{
+  if(e.target.id!=='riddle')return;e.preventDefault();
+  $('riddleErr').textContent='Revisando…';
+  try{photoKey=await tryAnswer($('riddleIn').value);fx.burst(40,true);render()}catch(err){$('riddleErr').textContent='Mmm, no. Pista: es un chiste de informáticos 🤓'}
+});
+
+async function start(data){
+  load();await loadKey();
   if(data&&data.marks)st.marks=data.marks;
   if(data&&data.notes)st.notes=data.notes;
   if(data&&'sim' in data)st.sim=data.sim;
   $('topicH').textContent=TOPIC_H;$('topicL').textContent=TOPIC_L;
   drawMap();syncRange();render();sync();
-  if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').then(()=>navigator.serviceWorker.ready).then(async()=>{try{swReady=await caches.has('lu-v3')}catch(e){}render()}).catch(()=>{})}
+  if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').then(()=>navigator.serviceWorker.ready).then(async()=>{try{swReady=await caches.has('lu-v4')}catch(e){}render()}).catch(()=>{})}
   setInterval(()=>{if(st.sim==null)render();else renderHero(now(),phase(now()))},1000);
   window.claude?.hot?.snapshot?.(()=>({sim:st.sim,marks:st.marks,notes:st.notes}));
 }
