@@ -1,6 +1,6 @@
 // Guarda la página en el teléfono para que funcione en modo avión.
 // Al cambiar cualquier archivo, sube el número de versión.
-const CACHE = 'lu-v4';
+const CACHE = 'lu-v5';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icon-180.png', './icon-192.png', './icon-512.png',
   './fotos/rocas.bin', './fotos/espejo.bin', './fotos/lentes.bin', './fotos/laguna.bin', './fotos/trex.bin'];
 const FONTS = 'https://fonts.googleapis.com/css2?family=Young+Serif&family=Figtree:wght@400;500;600;700&display=swap';
@@ -22,7 +22,7 @@ self.addEventListener('install', e => {
 
 self.addEventListener('activate', e => {
   e.waitUntil((async () => {
-    for (const k of await caches.keys()) if (k !== CACHE) await caches.delete(k);
+    for (const k of await caches.keys()) if (k !== CACHE && k !== 'lu-wiki-img') await caches.delete(k);
     await self.clients.claim();
   })());
 });

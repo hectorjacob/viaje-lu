@@ -99,7 +99,8 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
       .more{margin-top:12px}
       .more summary{cursor:pointer;color:var(--ice);font-weight:600;font-size:15px;min-height:32px}
       .more p{margin-top:6px}
-      .more a{display:inline-block;margin-top:8px;color:var(--ice);font-size:14px}
+      .more .wk{display:inline-block;margin-top:8px;color:var(--ice);font-size:14px;background:none;border:0;padding:6px 0;text-decoration:underline;min-height:36px}
+      .fact .photo{background:none;border:0;padding:6px 0;text-decoration:underline;min-height:36px}
       </style>
       <div class="fact" id="fact" hidden></div>
       <style>
@@ -154,7 +155,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
         <a class="btn" href="https://apps.apple.com/app/id1625396347" target="_blank" rel="noopener">Instalar ntfy</a> <button class="copy" data-copy="topicH">Copiar canal</button> <button class="btn" id="testPush" style="background:var(--slate);color:#fff">Probar aviso</button>
         <p class="st" id="p3s"></p></li>
       <li id="p1"><b>2. Llévame contigo</b><p>En Safari toca Compartir y luego "Agregar a inicio". Después ábreme siempre desde ese ícono.</p><p class="st" id="p1s"></p></li>
-      <li id="p2"><b>3. Modo avión</b><p>Ábreme una vez con internet desde el ícono, y quedo guardada en tu teléfono para el vuelo.</p><p class="st" id="p2s"></p></li>
+      <li id="p2"><b>3. Modo avión</b><p>Ábreme una vez con internet desde el ícono, y quedo guardada en tu teléfono para el vuelo.</p><p class="st" id="p2s"></p><p class="st" id="p2w"></p></li>
     </ol>
   </div>
 </section>
@@ -266,6 +267,18 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
 </section>
 <div class="wrap"><button class="switch" id="switch" hidden>Cambiar de persona</button></div>
 
+<style>
+.wm{position:fixed;inset:0;z-index:40;background:rgba(27,31,51,.8);display:grid;place-items:center;padding:16px}
+.wm>div{background:var(--bg);color:var(--ink);border-radius:22px;width:min(560px,100%);max-height:88vh;overflow:auto}
+.wm img{display:block;width:100%;max-height:50vh;object-fit:cover;background:var(--card)}
+.wm .in{padding:18px 20px 20px}
+.wm h3{font-size:26px;margin-bottom:10px}
+.wm p{font-size:16px}
+.wm .src{font-size:13px;color:var(--soft);margin-top:14px}
+.wm .src a{color:var(--soft)}
+.wm .x{position:sticky;top:0;float:right;margin:10px 10px 0 0;border:0;border-radius:99px;width:44px;height:44px;background:var(--hi);color:#fff;font-size:20px;z-index:1}
+</style>
+<div class="wm" id="wm" hidden><div role="dialog" aria-modal="true" aria-labelledby="wmT"><button class="x" id="wmX" aria-label="Cerrar">✕</button><img id="wmImg" alt="" hidden><div class="in"><h3 id="wmT"></h3><p id="wmP"></p><p class="src" id="wmS"></p></div></div></div>
 <canvas id="fx" aria-hidden="true"></canvas>
 <details class="sim" id="sim" hidden>
   <summary>Panel de prueba <small id="simNow">hora real</small></summary>
@@ -346,7 +359,7 @@ const MORE={
  'Chuquicamata':['El campamento donde vivían los trabajadores se trasladó a Calama en los años 2000 por la contaminación. Desde 2019, la mayor parte de la extracción se hace en una mina subterránea bajo el antiguo rajo.','Chuquicamata'],
  'Géiseres del Tatio':['Tiene alrededor de 80 géiseres activos. La mejor hora es al amanecer, con temperaturas bajo cero, cuando el vapor contrasta con el aire helado. Queda a unos 90 km de San Pedro de Atacama.','Géiseres del Tatio'],
  'Observatorio ALMA':['Se inauguró en 2013 y es un proyecto de Europa, Norteamérica y Asia del Este. Sus antenas pesan unas 100 toneladas cada una y se mueven con dos enormes camiones transportadores para cambiar la forma del telescopio.','Observatorio ALMA'],
- 'Salar de Atacama':['Bajo su costra de sal hay una de las mayores reservas de litio del mundo. En la laguna Chaxa se ven flamencos de cerca, y en la laguna Cejar el agua es tan salada que uno flota sin esfuerzo.','Salar de Atacama flamencos'],
+ 'Salar de Atacama':['Bajo su costra de sal hay una de las mayores reservas de litio del mundo. En la laguna Chaxa se ven flamencos de cerca, y en la laguna Cejar el agua es tan salada que uno flota sin esfuerzo.','Salar de Atacama'],
  'Nevado Ojos del Salado':['Es la segunda montaña más alta de América, después del Aconcagua. Un equipo chileno llevó un vehículo hasta unos 6.688 m en sus faldas, un récord mundial de altura para un auto.','Ojos del Salado'],
  'Bahía Inglesa':['Su nombre viene de los corsarios ingleses que se refugiaban en la bahía en el siglo XVII. En la zona se han encontrado fósiles marinos, incluidos dientes de tiburones gigantes de hace millones de años.','Bahía Inglesa'],
  'Reserva Pingüino de Humboldt':['Fue creada en 1990. Desde Punta de Choros salen botes para ver pingüinos, lobos marinos, chungungos y, con suerte, delfines. Isla Damas tiene playas de arena blanca.','Reserva Pingüino de Humboldt'],
@@ -474,7 +487,7 @@ function renderHero(t,ph){
   const show=viewI!=null?viewI:ph==='vuelo'?cur:-1,live=show===cur&&ph==='vuelo';
   const fc=$('fact'),key=show+'|'+live;
   if(show>=0){fc.hidden=false;if(fc.dataset.k!==key){fc.dataset.k=key;const e=FLIGHT[show],at=DEP+e.f*(ARR-DEP);
-    fc.innerHTML=scene(e.sc)+`<div><b>${live?'Ahora mismo':'Pasaste por aquí a las '+fCL.format(at)}</b><h3>${esc(e.t)}</h3><p>${esc(e.d)}</p>${live?'':`<p style="margin-top:10px;color:#fff;font-family:'Young Serif',serif;font-size:17px">…${esc(e.say)}</p>`}${!live&&ph==='vuelo'?'<button class="back" data-v="now">Volver a ahora</button>':''}<details class="more"><summary>Ver más</summary><p>${esc((MORE[e.t]||[''])[0])}</p><a href="https://es.wikipedia.org/w/index.php?search=${encodeURIComponent((MORE[e.t]||['',e.t])[1])}" target="_blank" rel="noopener">Wikipedia ↗</a></details><a class="photo" href="https://www.google.com/search?tbm=isch&q=${encodeURIComponent((MORE[e.t]||['',e.t])[1])}" target="_blank" rel="noopener">ver foto real ↗</a></div>`}}
+    fc.innerHTML=scene(e.sc)+`<div><b>${live?'Ahora mismo':'Pasaste por aquí a las '+fCL.format(at)}</b><h3>${esc(e.t)}</h3><p>${esc(e.d)}</p>${live?'':`<p style="margin-top:10px;color:#fff;font-family:'Young Serif',serif;font-size:17px">…${esc(e.say)}</p>`}${!live&&ph==='vuelo'?'<button class="back" data-v="now">Volver a ahora</button>':''}<details class="more"><summary>Ver más</summary><p>${esc((MORE[e.t]||[''])[0])}</p><button class="wk" data-wiki="${show}">Wikipedia</button></details><button class="photo" data-wiki="${show}" data-focus="img">ver foto real</button></div>`}}
   else{fc.hidden=true;fc.dataset.k=''}
   const tr=$('trail');tr.hidden=passed<1&&!(passed===0&&ph!=='vuelo');
   if(!tr.hidden){$('trailT').textContent=ph==='vuelo'?'Lo que ya pasaste':'Revive tu vuelo';
@@ -583,7 +596,7 @@ function renderPrep(t){
   const show=role==='lu'&&t<DEP;$('prepLu').hidden=!show;if(!show)return;
   const standalone=navigator.standalone||matchMedia('(display-mode: standalone)').matches;
   $('p1').classList.toggle('ok',standalone);$('p1s').textContent=standalone?'Listo ✓':'';
-  $('p2').classList.toggle('ok',swReady&&standalone);$('p2s').textContent=swReady?(standalone?'Lista para modo avión ✓':'Guardada en Safari. Falta abrirme desde el ícono.'):'Todavía no: ábreme con internet.';
+  $('p2').classList.toggle('ok',swReady&&standalone);renderWikiStatus();$('p2s').textContent=swReady?(standalone?'Lista para modo avión ✓':'Guardada en Safari. Falta abrirme desde el ícono.'):'Todavía no: ábreme con internet.';
 }
 function syncRange(){$('simRange').value=Math.round((now()-SIM0)/MIN)}
 document.addEventListener('click',e=>{
@@ -641,14 +654,53 @@ document.addEventListener('submit',async e=>{
   try{photoKey=await tryAnswer($('riddleIn').value);fx.burst(40,true);render()}catch(err){$('riddleErr').textContent='Mmm, no. Pista: es un chiste de informáticos 🤓'}
 });
 
+/* ---------- Wikipedia guardada para el vuelo ---------- */
+let WIKI={};try{WIKI=JSON.parse(localStorage.getItem('lu-wiki')||'{}')||{}}catch(e){}
+async function wikiPrefetch(){
+  if(!navigator.onLine)return;
+  const c=await caches.open('lu-wiki-img').catch(()=>null);
+  for(const e of FLIGHT){
+    const q=(MORE[e.t]||['',e.t])[1];
+    if(!WIKI[e.t]){
+      try{
+        const u='https://es.wikipedia.org/w/api.php?action=query&format=json&origin=*&redirects=1&generator=search&gsrlimit=1&gsrsearch='+encodeURIComponent(q)+'&prop=extracts|pageimages|info&exintro=1&explaintext=1&exsentences=6&piprop=thumbnail&pithumbsize=900&inprop=url';
+        const j=await (await fetch(u)).json(),pg=Object.values((j.query||{}).pages||{})[0];
+        if(pg)WIKI[e.t]={title:pg.title,text:pg.extract||'',img:(pg.thumbnail||{}).source||'',url:pg.fullurl||''};
+        try{localStorage.setItem('lu-wiki',JSON.stringify(WIKI))}catch(err){}
+      }catch(err){}
+    }
+    const w=WIKI[e.t];
+    if(c&&w&&w.img&&!(await c.match(w.img))){
+      try{let r=await fetch(w.img,{mode:'cors'}).catch(()=>null);if(!r||!r.ok)r=await fetch(w.img,{mode:'no-cors'});await c.put(w.img,r)}catch(err){}
+    }
+  }
+  renderWikiStatus();
+}
+function renderWikiStatus(){const n=FLIGHT.filter(e=>WIKI[e.t]).length,el=$('p2w');if(el)el.textContent=n?`Datos de Wikipedia guardados: ${n} de ${FLIGHT.length}`:''}
+function openWiki(i,focusImg){
+  const e=FLIGHT[i],w=WIKI[e.t];
+  $('wmT').textContent=w?w.title:e.t;
+  $('wmP').textContent=w&&w.text?w.text:'Esto se guarda cuando abres la página con internet. Por ahora: '+e.d;
+  const im=$('wmImg');im.hidden=!(w&&w.img);if(w&&w.img){im.src=w.img;im.alt='Foto de '+(w.title||e.t);im.onerror=()=>{im.hidden=true}}
+  $('wmS').innerHTML=w&&w.url?`Texto y foto: Wikipedia, licencia CC BY-SA. <a href="${esc(w.url)}" target="_blank" rel="noopener">Ver el artículo completo</a> (con internet).`:'';
+  $('wm').hidden=false;$('wmX').focus();
+  if(focusImg&&!im.hidden)im.scrollIntoView({block:'start'});else $('wm').firstElementChild.scrollTop=0;
+}
+const closeWiki=()=>{$('wm').hidden=true};
+$('wmX').addEventListener('click',closeWiki);
+$('wm').addEventListener('click',e=>{if(e.target.id==='wm')closeWiki()});
+addEventListener('keydown',e=>{if(e.key==='Escape')closeWiki()});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-wiki]');if(b)openWiki(+b.dataset.wiki,b.dataset.focus==='img')});
+addEventListener('online',()=>wikiPrefetch());
+
 async function start(data){
   load();await loadKey();
   if(data&&data.marks)st.marks=data.marks;
   if(data&&data.notes)st.notes=data.notes;
   if(data&&'sim' in data)st.sim=data.sim;
   $('topicH').textContent=TOPIC_H;$('topicL').textContent=TOPIC_L;
-  drawMap();syncRange();render();sync();
-  if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').then(()=>navigator.serviceWorker.ready).then(async()=>{try{swReady=await caches.has('lu-v4')}catch(e){}render()}).catch(()=>{})}
+  drawMap();syncRange();render();sync();wikiPrefetch();
+  if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').then(()=>navigator.serviceWorker.ready).then(async()=>{try{swReady=await caches.has('lu-v5')}catch(e){}render()}).catch(()=>{})}
   setInterval(()=>{if(st.sim==null)render();else renderHero(now(),phase(now()))},1000);
   window.claude?.hot?.snapshot?.(()=>({sim:st.sim,marks:st.marks,notes:st.notes}));
 }
