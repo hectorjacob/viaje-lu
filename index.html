@@ -258,7 +258,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
     <p class="lead">Lu no ve esta sección. Lo que envíes aparece en su página, en "Mientras tanto, en Machalí", y le llega como aviso a su teléfono. Desaparece de la página cuando aterrice.</p>
     <textarea id="noteText" placeholder="Escribe algo para Lu…"></textarea>
     <div class="row"><span id="noteMsg" style="margin-right:auto;align-self:center;font-size:14px;color:#c9cfe4"></span><button class="pri" id="noteAdd">Enviar a Lu</button></div>
-    <h3>Lo que Lu va marcando</h3>
+    <h3>Lo que Lu va haciendo</h3>
     <p id="luMarks"></p>
     <h3>Tus avisos</h3>
     <p class="lead">Para que te lleguen las marcas de Lu al teléfono: instala ntfy, toca + y suscríbete a este canal.</p>
@@ -509,6 +509,13 @@ function renderList(t,ph){
   if(last&&!(last[0]==='sale'))r.textContent=last[2];
   if(last&&last[0]==='sale'&&!r.dataset.rot){r.textContent=EXIT[0]}
 }
+function notifyOpen(i){
+  if(role!=='lu')return;
+  let seen=[];try{seen=JSON.parse(localStorage.getItem('lu-opened')||'[]')}catch(e){}
+  if(seen.includes(i))return;seen.push(i);try{localStorage.setItem('lu-opened',JSON.stringify(seen))}catch(e){}
+  const d=WINDOWS[i][0];
+  outbox.push({id:'win'+i,title:`Lu abrió la ventana del ${d} 💌`,body:`La abrió a las ${fCL.format(Date.now())} hora de Chile.`,tags:['ventana','love_letter'],t:Date.now()});save();flush();
+}
 function renderDays(t){
   const today=Math.floor((t-WIN0)/DAY);
   $('days').innerHTML=WINDOWS.map(([d],i)=>{const lock=i>today,isT=i===today;
@@ -572,13 +579,13 @@ async function pull(topic){const r=await fetch(`${NTFY}/${topic}/json?poll=1&sin
 async function sync(){
   if(!navigator.onLine)return;
   try{(await pull(TOPIC_H)).forEach(m=>{if((m.tags||[]).includes('nota'))addNote({id:m.id,t:m.time*1000,x:m.message})})}catch(e){}
-  if(role==='hector'){try{(await pull(TOPIC_L)).forEach(m=>{if((m.tags||[]).includes('marca')&&!remoteMarks.some(o=>o.id===m.id))remoteMarks.push({id:m.id,t:m.time*1000,x:m.title.replace(/^Lu:\s*/,'')})});save();renderNotes()}catch(e){}}
+  if(role==='hector'){try{(await pull(TOPIC_L)).forEach(m=>{if(((m.tags||[]).includes('marca')||(m.tags||[]).includes('ventana'))&&!remoteMarks.some(o=>o.id===m.id))remoteMarks.push({id:m.id,t:m.time*1000,x:m.title.replace(/^Lu:\s*/,'')})});save();renderNotes()}catch(e){}}
   flush();
 }
 async function flush(){
   if(!navigator.onLine||!outbox.length)return;
   for(const o of outbox.slice()){
-    try{const r=await pub(TOPIC_L,`Lu: ${o.label}${TEST?' [prueba]':''}`,`${o.reply}\n\nMarcado a las ${fCL.format(o.t)} hora de Chile${o.late?' (enviado al recuperar señal)':''}`,['marca','airplane']);
+    try{const late=o.late?' (enviado al recuperar señal)':'';const r=await pub(TOPIC_L,(o.title||`Lu: ${o.label}`)+(TEST?' [prueba]':''),o.body?`${o.body}${late}`:`${o.reply}\n\nMarcado a las ${fCL.format(o.t)} hora de Chile${late}`,o.tags||['marca','airplane']);
       if(!r.ok)throw 0;outbox=outbox.filter(x=>x!==o);save()}catch(e){o.late=1;save();return}
   }
 }
@@ -605,7 +612,7 @@ document.addEventListener('click',e=>{
   const v=e.target.closest('[data-v]');
   if(v){const ph=phase(now()),passed=ph==='vuelo'?curEvent((now()-DEP)/(ARR-DEP)):ph==='aca'||ph==='fin'?FLIGHT.length-1:-1,i=v.dataset.v==='now'?null:+v.dataset.v;if(i==null||i<=passed){viewI=i;render();$('fact').scrollIntoView({block:'nearest',behavior:'smooth'})}}
   const d=e.target.closest('[data-d]');
-  if(d&&!d.disabled){if(openDay!==+d.dataset.d)fx.burst(14,true);openDay=+d.dataset.d;render()}
+  if(d&&!d.disabled){if(openDay!==+d.dataset.d)fx.burst(14,true);openDay=+d.dataset.d;notifyOpen(openDay);render()}
 });
 setInterval(()=>{const r=$('reply');if(r.hidden||!st.marks.sale||activeList(now(),phase(now()))!=='llega')return;r.dataset.rot=1;r.classList.add('fade');setTimeout(()=>{exitI=(exitI+1)%EXIT.length;r.textContent=EXIT[exitI];r.classList.remove('fade')},400)},4000);
 
@@ -651,7 +658,7 @@ async function showPhoto(name){
 document.addEventListener('submit',async e=>{
   if(e.target.id!=='riddle')return;e.preventDefault();
   $('riddleErr').textContent='Revisando…';
-  try{photoKey=await tryAnswer($('riddleIn').value);fx.burst(40,true);render()}catch(err){$('riddleErr').textContent='Mmm, no. Pista: es un chiste de informáticos 🤓'}
+  try{photoKey=await tryAnswer($('riddleIn').value);fx.burst(40,true);if(role==='lu'){outbox.push({id:'riddle',title:'Lu resolvió la adivinanza 🤓',body:'Ya puede ver las fotos de las ventanas.',tags:['ventana','brain'],t:Date.now()});save();flush()}render()}catch(err){$('riddleErr').textContent='Mmm, no. Pista: es un chiste de informáticos 🤓'}
 });
 
 /* ---------- Wikipedia guardada para el vuelo ---------- */
@@ -700,7 +707,7 @@ async function start(data){
   if(data&&'sim' in data)st.sim=data.sim;
   $('topicH').textContent=TOPIC_H;$('topicL').textContent=TOPIC_L;
   drawMap();syncRange();render();sync();wikiPrefetch();
-  if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').then(()=>navigator.serviceWorker.ready).then(async()=>{try{swReady=await caches.has('lu-v5')}catch(e){}render()}).catch(()=>{})}
+  if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').then(()=>navigator.serviceWorker.ready).then(async()=>{try{swReady=await caches.has('lu-v6')}catch(e){}render()}).catch(()=>{})}
   setInterval(()=>{if(st.sim==null)render();else renderHero(now(),phase(now()))},1000);
   window.claude?.hot?.snapshot?.(()=>({sim:st.sim,marks:st.marks,notes:st.notes}));
 }
