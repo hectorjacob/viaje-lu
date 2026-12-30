@@ -358,7 +358,7 @@ const MORE={
  'Oasis de Pica':['En medio del desierto tiene la Cocha Resbaladero, una poza de agua termal entre rocas. Además de limones, el oasis produce mangos y guayabas.','Oasis de Pica'],
  'Chuquicamata':['El campamento donde vivían los trabajadores se trasladó a Calama en los años 2000 por la contaminación. Desde 2019, la mayor parte de la extracción se hace en una mina subterránea bajo el antiguo rajo.','Chuquicamata'],
  'Géiseres del Tatio':['Tiene alrededor de 80 géiseres activos. La mejor hora es al amanecer, con temperaturas bajo cero, cuando el vapor contrasta con el aire helado. Queda a unos 90 km de San Pedro de Atacama.','Géiseres del Tatio'],
- 'Observatorio ALMA':['Se inauguró en 2013 y es un proyecto de Europa, Norteamérica y Asia del Este. Sus antenas pesan unas 100 toneladas cada una y se mueven con dos enormes camiones transportadores para cambiar la forma del telescopio.','Observatorio ALMA'],
+ 'Observatorio ALMA':['Se inauguró en 2013 y es un proyecto de Europa, Norteamérica y Asia del Este. Sus antenas pesan unas 100 toneladas cada una y se mueven con dos enormes camiones transportadores para cambiar la forma del telescopio.','Atacama Large Millimeter Array'],
  'Salar de Atacama':['Bajo su costra de sal hay una de las mayores reservas de litio del mundo. En la laguna Chaxa se ven flamencos de cerca, y en la laguna Cejar el agua es tan salada que uno flota sin esfuerzo.','Salar de Atacama'],
  'Nevado Ojos del Salado':['Es la segunda montaña más alta de América, después del Aconcagua. Un equipo chileno llevó un vehículo hasta unos 6.688 m en sus faldas, un récord mundial de altura para un auto.','Ojos del Salado'],
  'Bahía Inglesa':['Su nombre viene de los corsarios ingleses que se refugiaban en la bahía en el siglo XVII. En la zona se han encontrado fósiles marinos, incluidos dientes de tiburones gigantes de hace millones de años.','Bahía Inglesa'],
@@ -487,7 +487,7 @@ function renderHero(t,ph){
   const show=viewI!=null?viewI:ph==='vuelo'?cur:-1,live=show===cur&&ph==='vuelo';
   const fc=$('fact'),key=show+'|'+live;
   if(show>=0){fc.hidden=false;if(fc.dataset.k!==key){fc.dataset.k=key;const e=FLIGHT[show],at=DEP+e.f*(ARR-DEP);
-    fc.innerHTML=scene(e.sc)+`<div><b>${live?'Ahora mismo':'Pasaste por aquí a las '+fCL.format(at)}</b><h3>${esc(e.t)}</h3><p>${esc(e.d)}</p>${live?'':`<p style="margin-top:10px;color:#fff;font-family:'Young Serif',serif;font-size:17px">…${esc(e.say)}</p>`}${!live&&ph==='vuelo'?'<button class="back" data-v="now">Volver a ahora</button>':''}<details class="more"><summary>Ver más</summary><p>${esc((MORE[e.t]||[''])[0])}</p><button class="wk" data-wiki="${show}">Wikipedia</button></details><button class="photo" data-wiki="${show}" data-focus="img">ver foto real</button></div>`}}
+    fc.innerHTML=scene(e.sc)+`<div><b>${live?'Ahora mismo':'Pasaste por aquí a las '+fCL.format(at)}</b><h3>${esc(e.t)}</h3><p>${esc(e.d)}</p>${live?'':`<p style="margin-top:10px;color:#fff;font-family:'Young Serif',serif;font-size:17px">…${esc(e.say)}</p>`}${!live&&ph==='vuelo'?'<button class="back" data-v="now">Volver a ahora</button>':''}<details class="more"><summary>Ver más</summary><p>${esc((MORE[e.t]||[''])[0])}</p><button class="wk" data-wiki="${show}">Más información</button></details></div>`}}
   else{fc.hidden=true;fc.dataset.k=''}
   const tr=$('trail');tr.hidden=passed<1&&!(passed===0&&ph!=='vuelo');
   if(!tr.hidden){$('trailT').textContent=ph==='vuelo'?'Lo que ya pasaste':'Revive tu vuelo';
@@ -668,11 +668,11 @@ async function wikiPrefetch(){
   const c=await caches.open('lu-wiki-img').catch(()=>null);
   for(const e of FLIGHT){
     const q=(MORE[e.t]||['',e.t])[1];
-    if(!WIKI[e.t]){
+    if(!WIKI[e.t]||WIKI[e.t].q!==q){
       try{
         const u='https://es.wikipedia.org/w/api.php?action=query&format=json&origin=*&redirects=1&generator=search&gsrlimit=1&gsrsearch='+encodeURIComponent(q)+'&prop=extracts|pageimages|info&exintro=1&explaintext=1&exsentences=6&piprop=thumbnail&pithumbsize=900&inprop=url';
         const j=await (await fetch(u)).json(),pg=Object.values((j.query||{}).pages||{})[0];
-        if(pg)WIKI[e.t]={title:pg.title,text:pg.extract||'',img:(pg.thumbnail||{}).source||'',url:pg.fullurl||''};
+        if(pg)WIKI[e.t]={q,title:pg.title,text:pg.extract||'',img:(pg.thumbnail||{}).source||'',url:pg.fullurl||''};
         try{localStorage.setItem('lu-wiki',JSON.stringify(WIKI))}catch(err){}
       }catch(err){}
     }
@@ -707,7 +707,7 @@ async function start(data){
   if(data&&'sim' in data)st.sim=data.sim;
   $('topicH').textContent=TOPIC_H;$('topicL').textContent=TOPIC_L;
   drawMap();syncRange();render();sync();wikiPrefetch();
-  if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').then(()=>navigator.serviceWorker.ready).then(async()=>{try{swReady=await caches.has('lu-v6')}catch(e){}render()}).catch(()=>{})}
+  if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').then(()=>navigator.serviceWorker.ready).then(async()=>{try{swReady=await caches.has('lu-v7')}catch(e){}render()}).catch(()=>{})}
   setInterval(()=>{if(st.sim==null)render();else renderHero(now(),phase(now()))},1000);
   window.claude?.hot?.snapshot?.(()=>({sim:st.sim,marks:st.marks,notes:st.notes}));
 }
