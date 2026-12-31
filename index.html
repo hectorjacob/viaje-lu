@@ -574,7 +574,15 @@ $('noteAdd').addEventListener('click',async()=>{
     $('noteText').value='';$('noteMsg').textContent='Enviado ✓';fx.burst(20,true);addNote({id:j.id||('l'+Date.now()),t:j.time?j.time*1000:Date.now(),x})}
   catch(e){$('noteMsg').textContent='No se pudo enviar ('+(e&&e.message||'sin conexión')+').'}
 });
-function pub(topic,title,message,tags){const q=new URLSearchParams({title,tags:tags.join(','),click:PAGE});return fetch(`${NTFY}/${topic}?${q}`,{method:'POST',body:message})}
+async function pub(topic,title,message,tags){
+  const url=`${NTFY}/${topic}?${new URLSearchParams({title,tags:tags.join(','),click:PAGE})}`;
+  try{return await fetch(url,{method:'POST',body:message})}
+  catch(e){
+    // Si el navegador bloquea la respuesta, igual se puede enviar sin leerla.
+    await fetch(url,{method:'POST',body:message,mode:'no-cors'});
+    return {ok:true,json:async()=>({})};
+  }
+}
 function addNote(n){if(!st.notes.some(o=>o.id===n.id)){st.notes.push(n);save();render()}}
 async function pull(topic){const r=await fetch(`${NTFY}/${topic}/json?poll=1&since=all`,{cache:'no-store'});if(!r.ok)throw 0;return (await r.text()).split('\n').filter(Boolean).map(l=>{try{return JSON.parse(l)}catch(e){return null}}).filter(m=>m&&m.event==='message')}
 async function sync(){
@@ -708,7 +716,7 @@ async function start(data){
   if(data&&'sim' in data)st.sim=data.sim;
   $('topicH').textContent=TOPIC_H;$('topicL').textContent=TOPIC_L;
   drawMap();syncRange();render();sync();wikiPrefetch();
-  if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').then(()=>navigator.serviceWorker.ready).then(async()=>{try{swReady=await caches.has('lu-v8')}catch(e){}render()}).catch(()=>{})}
+  if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').then(()=>navigator.serviceWorker.ready).then(async()=>{try{swReady=await caches.has('lu-v9')}catch(e){}render()}).catch(()=>{})}
   setInterval(()=>{if(st.sim==null)render();else renderHero(now(),phase(now()))},1000);
   window.claude?.hot?.snapshot?.(()=>({sim:st.sim,marks:st.marks,notes:st.notes}));
 }
