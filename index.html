@@ -570,10 +570,11 @@ $('noteAdd').addEventListener('click',async()=>{
   const x=$('noteText').value.trim();if(!x)return;
   $('noteMsg').textContent='Enviando…';
   try{const r=await pub(TOPIC_H,'Mientras tanto, en Machalí',x,['nota','house']);
-    if(!r.ok)throw 0;const j=await r.json();addNote({id:j.id,t:j.time*1000,x});$('noteText').value='';$('noteMsg').textContent='Enviado ✓';fx.burst(20,true)}
-  catch(e){$('noteMsg').textContent='No se pudo enviar. Revisa la conexión.'}
+    if(!r.ok)throw new Error('HTTP '+r.status);let j={};try{j=await r.json()}catch(err){}
+    $('noteText').value='';$('noteMsg').textContent='Enviado ✓';fx.burst(20,true);addNote({id:j.id||('l'+Date.now()),t:j.time?j.time*1000:Date.now(),x})}
+  catch(e){$('noteMsg').textContent='No se pudo enviar ('+(e&&e.message||'sin conexión')+').'}
 });
-function pub(topic,title,message,tags){return fetch(NTFY+'/',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({topic,title,message,tags,click:PAGE})})}
+function pub(topic,title,message,tags){const q=new URLSearchParams({title,tags:tags.join(','),click:PAGE});return fetch(`${NTFY}/${topic}?${q}`,{method:'POST',body:message})}
 function addNote(n){if(!st.notes.some(o=>o.id===n.id)){st.notes.push(n);save();render()}}
 async function pull(topic){const r=await fetch(`${NTFY}/${topic}/json?poll=1&since=all`,{cache:'no-store'});if(!r.ok)throw 0;return (await r.text()).split('\n').filter(Boolean).map(l=>{try{return JSON.parse(l)}catch(e){return null}}).filter(m=>m&&m.event==='message')}
 async function sync(){
@@ -707,7 +708,7 @@ async function start(data){
   if(data&&'sim' in data)st.sim=data.sim;
   $('topicH').textContent=TOPIC_H;$('topicL').textContent=TOPIC_L;
   drawMap();syncRange();render();sync();wikiPrefetch();
-  if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').then(()=>navigator.serviceWorker.ready).then(async()=>{try{swReady=await caches.has('lu-v7')}catch(e){}render()}).catch(()=>{})}
+  if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').then(()=>navigator.serviceWorker.ready).then(async()=>{try{swReady=await caches.has('lu-v8')}catch(e){}render()}).catch(()=>{})}
   setInterval(()=>{if(st.sim==null)render();else renderHero(now(),phase(now()))},1000);
   window.claude?.hot?.snapshot?.(()=>({sim:st.sim,marks:st.marks,notes:st.notes}));
 }
