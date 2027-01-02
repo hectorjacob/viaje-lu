@@ -3,7 +3,7 @@
 Página para el viaje de Lu, de Lima a Santiago, el 7 de enero de 2027 (vuelo JA7735).
 
 - `index.html`: la página completa.
-- `sw.js`: guarda la página en el teléfono para que funcione en modo avión. **Si cambias cualquier archivo, sube la versión (`lu-v9` → `lu-v10`, etc.) en `sw.js` y en `index.html`.**
+- `sw.js`: guarda la página en el teléfono para que funcione en modo avión. **Si cambias cualquier archivo, sube la versión (`lu-v10` → `lu-v11`, etc.) en `sw.js` y en `index.html`.**
 - `.github/workflows/avisos.yml` y `scripts/aviso.py`: avisos programados (ventanas diarias y listas del día del viaje), enviados por ntfy.
 
 ## Canales de ntfy

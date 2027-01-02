@@ -284,6 +284,8 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
   <summary>Panel de prueba <small id="simNow">hora real</small></summary>
   <input type="range" id="simRange" min="0" max="61920" step="15" aria-label="Fecha y hora simulada">
   <div class="chips" id="chips"></div>
+  <div class="simrow"><button class="simbtn pri" id="diagBtn">Revisar conexión con ntfy</button></div>
+  <pre id="diag" style="white-space:pre-wrap;font-size:12px;margin:8px 0 0;max-height:30vh;overflow:auto"></pre>
   <div class="simrow"><span>Modo prueba: las marcas igual se envían.</span><button class="simbtn" id="reset">Borrar marcas de Lu</button></div>
 </details>
 
@@ -571,7 +573,7 @@ $('noteAdd').addEventListener('click',async()=>{
   $('noteMsg').textContent='Enviando…';
   try{const r=await pub(TOPIC_H,'Mientras tanto, en Machalí',x,['nota','house']);
     if(!r.ok)throw new Error('HTTP '+r.status);let j={};try{j=await r.json()}catch(err){}
-    $('noteText').value='';$('noteMsg').textContent='Enviado ✓';fx.burst(20,true);addNote({id:j.id||('l'+Date.now()),t:j.time?j.time*1000:Date.now(),x})}
+    $('noteText').value='';$('noteMsg').textContent=r.fallback?'Enviado en modo respaldo (revisa el diagnóstico)':'Enviado ✓';fx.burst(20,true);addNote({id:j.id||('l'+Date.now()),t:j.time?j.time*1000:Date.now(),x})}
   catch(e){$('noteMsg').textContent='No se pudo enviar ('+(e&&e.message||'sin conexión')+').'}
 });
 async function pub(topic,title,message,tags){
@@ -579,15 +581,27 @@ async function pub(topic,title,message,tags){
   try{return await fetch(url,{method:'POST',body:message})}
   catch(e){
     // Si el navegador bloquea la respuesta, igual se puede enviar sin leerla.
+    dbg('Envío normal falló ('+e.message+'); probando modo respaldo');
     await fetch(url,{method:'POST',body:message,mode:'no-cors'});
-    return {ok:true,json:async()=>({})};
+    return {ok:true,fallback:true,json:async()=>({})};
   }
+}
+const DBG=[];function dbg(x){DBG.push(new Date().toLocaleTimeString('es-CL')+' '+x);const el=$('diag');if(el)el.textContent=DBG.slice(-30).join('\n')}
+async function diag(){
+  dbg('online: '+navigator.onLine+' · rol: '+role+' · notas en memoria: '+st.notes.length);
+  for(const t of [TOPIC_H,TOPIC_L]){
+    try{const r=await fetch(`${NTFY}/${t}/json?poll=1&since=all`,{cache:'no-store'});const txt=await r.text();
+      const ms=txt.split('\n').filter(Boolean).map(l=>{try{return JSON.parse(l)}catch(e){return null}}).filter(m=>m&&m.event==='message');
+      dbg(`GET ${t.slice(-3)}: HTTP ${r.status} · ${ms.length} mensajes · etiquetas: ${ms.map(m=>(m.tags||[]).join('+')).join(', ')||'ninguna'}`)}
+    catch(e){dbg(`GET ${t.slice(-3)} falló: ${e.message}`)}
+  }
+  try{const r=await fetch(`${NTFY}/${TOPIC_L}?${new URLSearchParams({title:'Diagnóstico',tags:'diag'})}`,{method:'POST',body:'prueba técnica'});dbg('POST de prueba: HTTP '+r.status)}catch(e){dbg('POST de prueba falló: '+e.message)}
 }
 function addNote(n){if(!st.notes.some(o=>o.id===n.id)){st.notes.push(n);save();render()}}
 async function pull(topic){const r=await fetch(`${NTFY}/${topic}/json?poll=1&since=all`,{cache:'no-store'});if(!r.ok)throw 0;return (await r.text()).split('\n').filter(Boolean).map(l=>{try{return JSON.parse(l)}catch(e){return null}}).filter(m=>m&&m.event==='message')}
 async function sync(){
   if(!navigator.onLine)return;
-  try{(await pull(TOPIC_H)).forEach(m=>{if((m.tags||[]).includes('nota'))addNote({id:m.id,t:m.time*1000,x:m.message})})}catch(e){}
+  try{const ms=await pull(TOPIC_H);ms.forEach(m=>{if((m.tags||[]).includes('nota'))addNote({id:m.id,t:m.time*1000,x:m.message})})}catch(e){dbg('Leer notas falló: '+(e&&e.message||e))}
   if(role==='hector'){try{(await pull(TOPIC_L)).forEach(m=>{if(((m.tags||[]).includes('marca')||(m.tags||[]).includes('ventana'))&&!remoteMarks.some(o=>o.id===m.id))remoteMarks.push({id:m.id,t:m.time*1000,x:m.title.replace(/^Lu:\s*/,'')})});save();renderNotes()}catch(e){}}
   flush();
 }
@@ -605,6 +619,7 @@ document.addEventListener('click',async e=>{
   const c=e.target.closest('[data-copy]');
   if(c){try{await navigator.clipboard.writeText($(c.dataset.copy).textContent);c.textContent='Copiado ✓'}catch(err){c.textContent='Mantén presionado el texto para copiar'}}
 });
+$('diagBtn').addEventListener('click',diag);
 $('testPush').addEventListener('click',async()=>{
   try{const r=await pub(TOPIC_H,'Prueba de avisos','Si estás leyendo esto, los avisos funcionan. Nos vemos pronto 💌',['aviso','love_letter']);$('p3s').textContent=r.ok?'Enviado: debería llegarte en unos segundos.':'No se pudo enviar.'}catch(err){$('p3s').textContent='Necesitas internet para probar.'}
 });
@@ -716,7 +731,7 @@ async function start(data){
   if(data&&'sim' in data)st.sim=data.sim;
   $('topicH').textContent=TOPIC_H;$('topicL').textContent=TOPIC_L;
   drawMap();syncRange();render();sync();wikiPrefetch();
-  if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').then(()=>navigator.serviceWorker.ready).then(async()=>{try{swReady=await caches.has('lu-v9')}catch(e){}render()}).catch(()=>{})}
+  if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').then(()=>navigator.serviceWorker.ready).then(async()=>{try{swReady=await caches.has('lu-v10')}catch(e){}render()}).catch(()=>{})}
   setInterval(()=>{if(st.sim==null)render();else renderHero(now(),phase(now()))},1000);
   window.claude?.hot?.snapshot?.(()=>({sim:st.sim,marks:st.marks,notes:st.notes}));
 }
