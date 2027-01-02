@@ -596,6 +596,8 @@ async function diag(){
     catch(e){dbg(`GET ${t.slice(-3)} falló: ${e.message}`)}
   }
   try{const r=await fetch(`${NTFY}/${TOPIC_L}?${new URLSearchParams({title:'Diagnóstico',tags:'diag'})}`,{method:'POST',body:'prueba técnica'});dbg('POST de prueba: HTTP '+r.status)}catch(e){dbg('POST de prueba falló: '+e.message)}
+  try{const a=await (await fetch(`${NTFY}/v1/account`,{cache:'no-store'})).json(),st=a.stats||{},li=a.limits||{};
+    dbg(`Cuota de tu conexión: ${st.messages??'?'} mensajes usados hoy de ${li.messages??'?'} · quedan ${st.messages_remaining??'?'}`)}catch(e){dbg('No se pudo leer la cuota: '+e.message)}
 }
 function addNote(n){if(!st.notes.some(o=>o.id===n.id)){st.notes.push(n);save();render()}}
 async function pull(topic){const r=await fetch(`${NTFY}/${topic}/json?poll=1&since=all`,{cache:'no-store'});if(!r.ok)throw 0;return (await r.text()).split('\n').filter(Boolean).map(l=>{try{return JSON.parse(l)}catch(e){return null}}).filter(m=>m&&m.event==='message')}
@@ -731,7 +733,7 @@ async function start(data){
   if(data&&'sim' in data)st.sim=data.sim;
   $('topicH').textContent=TOPIC_H;$('topicL').textContent=TOPIC_L;
   drawMap();syncRange();render();sync();wikiPrefetch();
-  if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').then(()=>navigator.serviceWorker.ready).then(async()=>{try{swReady=await caches.has('lu-v10')}catch(e){}render()}).catch(()=>{})}
+  if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').then(()=>navigator.serviceWorker.ready).then(async()=>{try{swReady=await caches.has('lu-v11')}catch(e){}render()}).catch(()=>{})}
   setInterval(()=>{if(st.sim==null)render();else renderHero(now(),phase(now()))},1000);
   window.claude?.hot?.snapshot?.(()=>({sim:st.sim,marks:st.marks,notes:st.notes}));
 }
