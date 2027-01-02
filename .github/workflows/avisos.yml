@@ -1,17 +1,15 @@
 name: Avisos para Lu
 on:
   schedule:
-    - cron: '0 5 28-31 12 *'   # ventanas: medianoche de Lima (05:00 UTC)
-    - cron: '0 5 1-7 1 *'
-    - cron: '0 13 7 1 *'       # 7 ene 8:00 Lima: lista del aeropuerto
-    - cron: '50 23 7 1 *'      # 7 ene 20:50 Chile: lista de aterrizaje
+    - cron: '23 */4 28-31 12 *'   # cada 4 horas: deja programados en ntfy los avisos de los próximos días
+    - cron: '23 */4 1-7 1 *'
   workflow_dispatch:
     inputs:
       kind:
-        description: 'Tipo de aviso'
+        description: 'prueba = envía un aviso de prueba; auto = programa los avisos pendientes'
         type: choice
-        options: [prueba, ventana, aeropuerto, aterrizaje]
-        default: prueba
+        options: [auto, prueba]
+        default: auto
 jobs:
   aviso:
     runs-on: ubuntu-latest
