@@ -236,6 +236,12 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
 .hp .row button{border:0;border-radius:99px;padding:10px 18px;min-height:44px;font-weight:600;background:rgba(255,255,255,.14);color:#fff}
 .hp .row .pri{background:var(--coral);color:var(--hi)}
 .hp h3{font-size:22px;margin-top:32px}
+.mine{list-style:none;padding:0;margin:10px 0 0}
+.mine li{display:flex;gap:12px;align-items:flex-start;padding:12px 0;border-top:1px solid rgba(255,255,255,.15)}
+.mine li div{flex:1}
+.mine small{display:block;color:#c9cfe4;font-size:13px}
+.mine button{flex:none;border:1px solid rgba(255,255,255,.4);background:none;color:#fff;border-radius:99px;padding:8px 14px;min-height:40px;font-size:14px}
+.mine button.sure{background:var(--coral);color:var(--hi);border-color:var(--coral)}
 .ghs label{display:block;margin-top:12px;font-size:14px;color:#c9cfe4}
 .ghs input{display:block;width:100%;margin-top:6px;font:16px Figtree,sans-serif;border:0;border-radius:12px;padding:12px 14px;min-height:46px}
 #luMarks{margin-top:8px;color:#d6dbec}
@@ -261,6 +267,8 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
     <p class="lead">Lu no ve esta sección. Lo que envíes aparece en su página, en "Mientras tanto, en Machalí", y le llega como aviso a su teléfono. Desaparece de la página cuando aterrice.</p>
     <textarea id="noteText" placeholder="Escribe algo para Lu…"></textarea>
     <div class="row"><span id="noteMsg" style="margin-right:auto;align-self:center;font-size:14px;color:#c9cfe4"></span><button class="pri" id="noteAdd">Enviar a Lu</button></div>
+    <h3>Tus mensajes</h3>
+    <ul class="mine" id="myNotes"></ul>
     <h3>Guardar en GitHub</h3>
     <p class="lead" id="ghState"></p>
     <div id="ghSetup" class="ghs">
@@ -544,6 +552,7 @@ function renderDays(t){
   if(ph&&photoKey)showPhoto(ph);
 }
 function renderNotes(){
+  const mn=$('myNotes');if(mn)mn.innerHTML=st.notes.length?st.notes.slice().sort((a,b)=>b.t-a.t).map(n=>`<li><div><small>${esc(fCLd.format(n.t))}</small>${esc(n.x)}</div><button data-del="${esc(n.id)}">Borrar</button></li>`).join(''):'<li><div><small>Todavía no has enviado mensajes.</small></div></li>';
   $('rancagua').hidden=!st.notes.length||now()>=ARR;
   $('notes').innerHTML=st.notes.slice().sort((a,b)=>b.t-a.t).map(n=>`<li><b>${esc(fCLd.format(n.t))}</b><p>${esc(n.x)}</p></li>`).join('');
   $('luMarks').textContent=remoteMarks.length?remoteMarks.slice().sort((a,b)=>a.t-b.t).map(m=>`${m.x} (${fCLd.format(m.t)} ${fCL.format(m.t)})`).join(' · '):'Todavía nada. Se actualiza cada minuto.';
@@ -636,6 +645,12 @@ document.addEventListener('click',async e=>{
   if(c){try{await navigator.clipboard.writeText($(c.dataset.copy).textContent);c.textContent='Copiado ✓'}catch(err){c.textContent='Mantén presionado el texto para copiar'}}
 });
 $('diagBtn').addEventListener('click',diag);
+document.addEventListener('click',async e=>{
+  const b=e.target.closest('[data-del]');if(!b)return;
+  if(!b.classList.contains('sure')){b.classList.add('sure');b.textContent='¿Seguro?';setTimeout(()=>{if(b.isConnected){b.classList.remove('sure');b.textContent='Borrar'}},4000);return}
+  const id=b.dataset.del;st.notes=st.notes.filter(n=>n.id!==id);repoQ=repoQ.filter(q=>q.id!==id);repoQ.push({kind:'del',id});saveQ();save();render();
+  try{await repoSync(true);$('noteMsg').textContent='Borrado ✓ (desaparece en la página de Lu en 1 o 2 minutos)'}catch(err){$('noteMsg').textContent='Borrado aquí; se borra en el repositorio al volver la conexión.'}
+});
 $('testPush').addEventListener('click',async()=>{
   try{const r=await pub(TOPIC_H,'Prueba de avisos','Si estás leyendo esto, los avisos funcionan. Nos vemos pronto 💌',['aviso','love_letter']);$('p3s').textContent=r.ok?'Enviado: debería llegarte en unos segundos.':'No se pudo enviar.'}catch(err){$('p3s').textContent='Necesitas internet para probar.'}
 });
@@ -771,13 +786,18 @@ async function repoSync(strict){
     for(let i=0;i<4;i++){
       const {sha,text}=await ghGet('notas.json');
       const data=text?JSON.parse(text):{notas:[],lu:[]};
-      for(const n of data.notas||[])if(!st.notes.some(o=>o.id===n.id)){try{const o=await decObj(n.c);st.notes.push({id:n.id,t:o.t,x:o.x})}catch(e){}}
+      const gone=data.borradas=data.borradas||[];
+      for(const n of data.notas||[])if(!gone.includes(n.id)&&!repoQ.some(q=>q.kind==='del'&&q.id===n.id)&&!st.notes.some(o=>o.id===n.id)){try{const o=await decObj(n.c);st.notes.push({id:n.id,t:o.t,x:o.x})}catch(e){}}
+      st.notes=st.notes.filter(n=>!gone.includes(n.id));
       for(const n of data.lu||[])if(!remoteMarks.some(o=>o.id===n.id)){try{const o=await decObj(n.c);remoteMarks.push({id:n.id,t:o.t,x:o.x})}catch(e){}}
       save();renderNotes();
       if(role==='hector')for(const n of st.notes)if(!(data.notas||[]).some(o=>o.id===n.id)&&!repoQ.some(q=>q.id===n.id))repoQ.push({kind:'notas',id:n.id,obj:{t:n.t,x:n.x}});
-      const pend=repoQ.filter(q=>!(data[q.kind]||[]).some(o=>o.id===q.id));
+      const pend=repoQ.filter(q=>q.kind==='del'?!gone.includes(q.id):!gone.includes(q.id)&&!(data[q.kind]||[]).some(o=>o.id===q.id));
       if(!pend.length){repoQ=[];saveQ();break}
-      for(const q of pend)(data[q.kind]=data[q.kind]||[]).push({id:q.id,c:await encObj(q.obj)});
+      for(const q of pend){
+        if(q.kind==='del'){gone.push(q.id);data.notas=(data.notas||[]).filter(o=>o.id!==q.id);continue}
+        (data[q.kind]=data[q.kind]||[]).push({id:q.id,c:await encObj(q.obj)});
+      }
       try{await ghPut('notas.json',JSON.stringify(data),sha,'Actualizar notas');repoQ=[];saveQ();break}
       catch(e){if(!e.conflict||i===3)throw e}
     }
@@ -809,7 +829,7 @@ async function start(data){
   if(data&&'sim' in data)st.sim=data.sim;
   $('topicH').textContent=TOPIC_H;$('topicL').textContent=TOPIC_L;
   drawMap();syncRange();render();renderGh();sync();wikiPrefetch();
-  if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').then(()=>navigator.serviceWorker.ready).then(async()=>{try{swReady=await caches.has('lu-v14')}catch(e){}render()}).catch(()=>{})}
+  if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').then(()=>navigator.serviceWorker.ready).then(async()=>{try{swReady=await caches.has('lu-v15')}catch(e){}render()}).catch(()=>{})}
   setInterval(()=>{if(st.sim==null)render();else renderHero(now(),phase(now()))},1000);
   window.claude?.hot?.snapshot?.(()=>({sim:st.sim,marks:st.marks,notes:st.notes}));
 }
