@@ -751,14 +751,14 @@ async function decObj(c){return JSON.parse(new TextDecoder().decode(await decryp
 const ghH=()=>({Authorization:'Bearer '+ghTok,Accept:'application/vnd.github+json'});
 async function ghGet(path){
   const r=await fetch(REPO+path+'?ref=main&_='+Date.now(),{headers:ghH(),cache:'no-store'});
-  if(r.status===404)return{sha:null,text:null};if(!r.ok)throw new Error('GitHub respondió '+r.status);
+  if(r.status===404)return{sha:null,text:null};if(!r.ok)throw new Error('GitHub respondió '+r.status+' al leer: '+(await r.json().catch(()=>({}))).message);
   const j=await r.json();return{sha:j.sha,text:new TextDecoder().decode(b64(j.content.replace(/\n/g,'')))}
 }
 async function ghPut(path,text,sha,msg){
   const body={message:msg,content:u8b64(new TextEncoder().encode(text)),branch:'main'};if(sha)body.sha=sha;
   const r=await fetch(REPO+path,{method:'PUT',headers:ghH(),body:JSON.stringify(body)});
   if(r.status===409||r.status===422){const e=new Error('conflicto');e.conflict=1;throw e}
-  if(!r.ok)throw new Error('GitHub respondió '+r.status);
+  if(!r.ok)throw new Error('GitHub respondió '+r.status+' al guardar: '+(await r.json().catch(()=>({}))).message);
 }
 async function loadTok(){
   if(ghTok||!photoKey)return;
@@ -808,7 +808,7 @@ async function start(data){
   if(data&&'sim' in data)st.sim=data.sim;
   $('topicH').textContent=TOPIC_H;$('topicL').textContent=TOPIC_L;
   drawMap();syncRange();render();renderGh();sync();wikiPrefetch();
-  if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').then(()=>navigator.serviceWorker.ready).then(async()=>{try{swReady=await caches.has('lu-v12')}catch(e){}render()}).catch(()=>{})}
+  if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').then(()=>navigator.serviceWorker.ready).then(async()=>{try{swReady=await caches.has('lu-v13')}catch(e){}render()}).catch(()=>{})}
   setInterval(()=>{if(st.sim==null)render();else renderHero(now(),phase(now()))},1000);
   window.claude?.hot?.snapshot?.(()=>({sim:st.sim,marks:st.marks,notes:st.notes}));
 }
