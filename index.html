@@ -154,6 +154,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
         <p style="margin-top:10px"><code id="topicH"></code></p>
         <a class="btn" href="https://apps.apple.com/app/id1625396347" target="_blank" rel="noopener">Instalar ntfy</a> <button class="copy" data-copy="topicH">Copiar canal</button> <button class="btn" id="testPush" style="background:var(--slate);color:#fff">Probar aviso</button>
         <p class="st" id="p3s"></p></li>
+      <li id="p4"><b>4. Nuestra clave</b><p>Abre la ventana del 30 de diciembre y responde la adivinanza. Así quedan guardadas tus marcas y mis mensajes.</p><p class="st" id="p4s"></p></li>
       <li id="p1"><b>2. Llévame contigo</b><p>En Safari toca Compartir y luego "Agregar a inicio". Después ábreme siempre desde ese ícono.</p><p class="st" id="p1s"></p></li>
       <li id="p2"><b>3. Modo avión</b><p>Ábreme una vez con internet desde el ícono, y quedo guardada en tu teléfono para el vuelo.</p><p class="st" id="p2s"></p><p class="st" id="p2w"></p></li>
     </ol>
@@ -235,6 +236,8 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
 .hp .row button{border:0;border-radius:99px;padding:10px 18px;min-height:44px;font-weight:600;background:rgba(255,255,255,.14);color:#fff}
 .hp .row .pri{background:var(--coral);color:var(--hi)}
 .hp h3{font-size:22px;margin-top:32px}
+.ghs label{display:block;margin-top:12px;font-size:14px;color:#c9cfe4}
+.ghs input{display:block;width:100%;margin-top:6px;font:16px Figtree,sans-serif;border:0;border-radius:12px;padding:12px 14px;min-height:46px}
 #luMarks{margin-top:8px;color:#d6dbec}
 </style>
 <div class="who" id="who" hidden>
@@ -258,6 +261,13 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
     <p class="lead">Lu no ve esta sección. Lo que envíes aparece en su página, en "Mientras tanto, en Machalí", y le llega como aviso a su teléfono. Desaparece de la página cuando aterrice.</p>
     <textarea id="noteText" placeholder="Escribe algo para Lu…"></textarea>
     <div class="row"><span id="noteMsg" style="margin-right:auto;align-self:center;font-size:14px;color:#c9cfe4"></span><button class="pri" id="noteAdd">Enviar a Lu</button></div>
+    <h3>Guardar en GitHub</h3>
+    <p class="lead" id="ghState"></p>
+    <div id="ghSetup" class="ghs">
+      <label>Respuesta de la adivinanza de las fotos<input id="hKey" autocomplete="off" autocapitalize="off"></label>
+      <label>Token de GitHub<input id="ghTokIn" type="password" autocomplete="off"></label>
+      <div class="row"><span id="ghMsg" style="margin-right:auto;align-self:center;font-size:14px;color:#c9cfe4"></span><button class="pri" id="ghSave">Conectar</button></div>
+    </div>
     <h3>Lo que Lu va haciendo</h3>
     <p id="luMarks"></p>
     <h3>Tus avisos</h3>
@@ -516,6 +526,7 @@ function notifyOpen(i){
   let seen=[];try{seen=JSON.parse(localStorage.getItem('lu-opened')||'[]')}catch(e){}
   if(seen.includes(i))return;seen.push(i);try{localStorage.setItem('lu-opened',JSON.stringify(seen))}catch(e){}
   const d=WINDOWS[i][0];
+  repoQ.push({kind:'lu',id:'w-'+i,obj:{t:Date.now(),x:`Abrió la ventana del ${d}`}});saveQ();setTimeout(()=>repoSync().catch(()=>{}),80);
   outbox.push({id:'win'+i,title:`Lu abrió la ventana del ${d} 💌`,body:`La abrió a las ${fCL.format(Date.now())} hora de Chile.`,tags:['ventana','love_letter'],t:Date.now()});save();flush();
 }
 function renderDays(t){
@@ -534,7 +545,7 @@ function renderDays(t){
 }
 function renderNotes(){
   $('rancagua').hidden=!st.notes.length||now()>=ARR;
-  $('notes').innerHTML=st.notes.slice().sort((a,b)=>b.t-a.t).map(n=>`<li><b>${esc(fCLd.format(n.t))}, ${esc(fCL.format(n.t))}</b><p>${esc(n.x)}</p></li>`).join('');
+  $('notes').innerHTML=st.notes.slice().sort((a,b)=>b.t-a.t).map(n=>`<li><b>${esc(fCLd.format(n.t))}</b><p>${esc(n.x)}</p></li>`).join('');
   $('luMarks').textContent=remoteMarks.length?remoteMarks.slice().sort((a,b)=>a.t-b.t).map(m=>`${m.x} (${fCLd.format(m.t)} ${fCL.format(m.t)})`).join(' · '):'Todavía nada. Se actualiza cada minuto.';
 }
 function renderMonth(t,ph){
@@ -571,10 +582,12 @@ $('reset').addEventListener('click',()=>{st.marks={};save();render()});
 $('noteAdd').addEventListener('click',async()=>{
   const x=$('noteText').value.trim();if(!x)return;
   $('noteMsg').textContent='Enviando…';
-  try{const r=await pub(TOPIC_H,'Mientras tanto, en Machalí',x,['nota','house']);
-    if(!r.ok)throw new Error('HTTP '+r.status);let j={};try{j=await r.json()}catch(err){}
-    $('noteText').value='';$('noteMsg').textContent=r.fallback?'Enviado en modo respaldo (revisa el diagnóstico)':'Enviado ✓';fx.burst(20,true);addNote({id:j.id||('l'+Date.now()),t:j.time?j.time*1000:Date.now(),x})}
-  catch(e){$('noteMsg').textContent='No se pudo enviar ('+(e&&e.message||'sin conexión')+').'}
+  if(!ghTok||!photoKey){$('noteMsg').textContent='Primero conecta GitHub más abajo.';return}
+  const n={id:'n'+Date.now()+Math.random().toString(36).slice(2,6),t:Date.now(),x};
+  repoQ.push({kind:'notas',id:n.id,obj:{t:n.t,x}});saveQ();addNote(n);$('noteText').value='';
+  try{await repoSync(true);$('noteMsg').textContent='Guardado ✓ (Lu lo verá en 1 o 2 minutos)';fx.burst(20,true)}
+  catch(e){$('noteMsg').textContent='Quedó pendiente: '+e.message+'. Se reintenta solo.'}
+  pub(TOPIC_H,'Mientras tanto, en Machalí 💌','Tienes un mensaje nuevo en la página.',['aviso','house']).catch(()=>{});
 });
 async function pub(topic,title,message,tags){
   const url=`${NTFY}/${topic}?${new URLSearchParams({title,tags:tags.join(','),click:PAGE})}`;
@@ -606,6 +619,7 @@ async function sync(){
   try{const ms=await pull(TOPIC_H);ms.forEach(m=>{if((m.tags||[]).includes('nota'))addNote({id:m.id,t:m.time*1000,x:m.message})})}catch(e){dbg('Leer notas falló: '+(e&&e.message||e))}
   if(role==='hector'){try{(await pull(TOPIC_L)).forEach(m=>{if(((m.tags||[]).includes('marca')||(m.tags||[]).includes('ventana'))&&!remoteMarks.some(o=>o.id===m.id))remoteMarks.push({id:m.id,t:m.time*1000,x:m.title.replace(/^Lu:\s*/,'')})});save();renderNotes()}catch(e){}}
   flush();
+  repoSync().catch(e=>dbg('GitHub: '+e.message));
 }
 async function flush(){
   if(!navigator.onLine||!outbox.length)return;
@@ -634,7 +648,7 @@ function renderPrep(t){
 function syncRange(){$('simRange').value=Math.round((now()-SIM0)/MIN)}
 document.addEventListener('click',e=>{
   const m=e.target.closest('[data-m]');
-  if(m){const id=m.dataset.m;if(st.marks[id])delete st.marks[id];else{st.marks[id]=now();const sp=[...LISTS.aero.steps,...LISTS.llega.steps].find(x=>x[0]===id);if(!outbox.some(o=>o.id===id))outbox.push({id,label:sp[1],reply:sp[2],t:st.marks[id]});setTimeout(flush,50);if(id==='sale'){fx.burst(160);fx.rain(8000)}else fx.burst(36,true)}save();render()}
+  if(m){const id=m.dataset.m;if(st.marks[id])delete st.marks[id];else{st.marks[id]=now();const sp=[...LISTS.aero.steps,...LISTS.llega.steps].find(x=>x[0]===id);if(!outbox.some(o=>o.id===id))outbox.push({id,label:sp[1],reply:sp[2],t:st.marks[id]});if(role==='lu'){repoQ.push({kind:'lu',id:'m-'+id,obj:{t:st.marks[id],x:sp[1]}});saveQ();setTimeout(()=>repoSync().catch(()=>{}),80)}setTimeout(flush,50);if(id==='sale'){fx.burst(160);fx.rain(8000)}else fx.burst(36,true)}save();render()}
   const v=e.target.closest('[data-v]');
   if(v){const ph=phase(now()),passed=ph==='vuelo'?curEvent((now()-DEP)/(ARR-DEP)):ph==='aca'||ph==='fin'?FLIGHT.length-1:-1,i=v.dataset.v==='now'?null:+v.dataset.v;if(i==null||i<=passed){viewI=i;render();$('fact').scrollIntoView({block:'nearest',behavior:'smooth'})}}
   const d=e.target.closest('[data-d]');
@@ -671,12 +685,12 @@ const normA=s=>s.toLowerCase().normalize('NFD').replace(/[^a-z0-9]/g,'');
 async function decrypt(key,buf){const u=new Uint8Array(buf);return crypto.subtle.decrypt({name:'AES-GCM',iv:u.slice(0,12)},key,u.slice(12))}
 async function tryAnswer(ans){
   const base=await crypto.subtle.importKey('raw',new TextEncoder().encode(normA(ans)),'PBKDF2',false,['deriveKey']);
-  const key=await crypto.subtle.deriveKey({name:'PBKDF2',hash:'SHA-256',salt:b64(CRYPT.salt),iterations:CRYPT.it},base,{name:'AES-GCM',length:256},true,['decrypt']);
+  const key=await crypto.subtle.deriveKey({name:'PBKDF2',hash:'SHA-256',salt:b64(CRYPT.salt),iterations:CRYPT.it},base,{name:'AES-GCM',length:256},true,['encrypt','decrypt']);
   await decrypt(key,b64(CRYPT.ver));
   try{localStorage.setItem('lu-key',btoa(String.fromCharCode(...new Uint8Array(await crypto.subtle.exportKey('raw',key)))))}catch(e){}
   return key;
 }
-async function loadKey(){try{const r=localStorage.getItem('lu-key');if(r)photoKey=await crypto.subtle.importKey('raw',b64(r),'AES-GCM',false,['decrypt'])}catch(e){}}
+async function loadKey(){try{const r=localStorage.getItem('lu-key');if(r)photoKey=await crypto.subtle.importKey('raw',b64(r),'AES-GCM',false,['encrypt','decrypt'])}catch(e){}}
 async function showPhoto(name){
   try{if(!photoURL[name]){const r=await fetch('fotos/'+name+'.bin');photoURL[name]=URL.createObjectURL(new Blob([await decrypt(photoKey,await r.arrayBuffer())],{type:'image/jpeg'}))}
     const i=$('wimg');if(i)i.src=photoURL[name]}catch(e){const i=$('wimg');if(i)i.alt='No se pudo abrir la foto. Ábreme una vez con internet.'}
@@ -684,7 +698,7 @@ async function showPhoto(name){
 document.addEventListener('submit',async e=>{
   if(e.target.id!=='riddle')return;e.preventDefault();
   $('riddleErr').textContent='Revisando…';
-  try{photoKey=await tryAnswer($('riddleIn').value);fx.burst(40,true);if(role==='lu'){outbox.push({id:'riddle',title:'Lu resolvió la adivinanza 🤓',body:'Ya puede ver las fotos de las ventanas.',tags:['ventana','brain'],t:Date.now()});save();flush()}render()}catch(err){$('riddleErr').textContent='Mmm, no. Pista: es un chiste de informáticos 🤓'}
+  try{photoKey=await tryAnswer($('riddleIn').value);fx.burst(40,true);if(role==='lu'){repoQ.push({kind:'lu',id:'riddle',obj:{t:Date.now(),x:'Resolvió la adivinanza'}});saveQ();loadTok().then(()=>repoSync()).catch(()=>{});outbox.push({id:'riddle',title:'Lu resolvió la adivinanza 🤓',body:'Ya puede ver las fotos de las ventanas.',tags:['ventana','brain'],t:Date.now()});save();flush()}render()}catch(err){$('riddleErr').textContent='Mmm, no. Pista: es un chiste de informáticos 🤓'}
 });
 
 /* ---------- Wikipedia guardada para el vuelo ---------- */
@@ -726,14 +740,75 @@ addEventListener('keydown',e=>{if(e.key==='Escape')closeWiki()});
 document.addEventListener('click',e=>{const b=e.target.closest('[data-wiki]');if(b)openWiki(+b.dataset.wiki,b.dataset.focus==='img')});
 addEventListener('online',()=>wikiPrefetch());
 
+/* ---------- guardado cifrado en GitHub ---------- */
+const REPO='https://api.github.com/repos/hectorjacob/viaje-lu/contents/';
+let ghTok=null,repoQ=[],repoBusy=false;
+try{ghTok=localStorage.getItem('gh-tok');repoQ=JSON.parse(localStorage.getItem('lu-repoq')||'[]')||[]}catch(e){}
+const saveQ=()=>{try{localStorage.setItem('lu-repoq',JSON.stringify(repoQ))}catch(e){}};
+const u8b64=u=>{let s='';for(const b of u)s+=String.fromCharCode(b);return btoa(s)};
+async function encObj(o){const iv=crypto.getRandomValues(new Uint8Array(12)),ct=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},photoKey,new TextEncoder().encode(JSON.stringify(o))));const u=new Uint8Array(12+ct.length);u.set(iv);u.set(ct,12);return u8b64(u)}
+async function decObj(c){return JSON.parse(new TextDecoder().decode(await decrypt(photoKey,b64(c).buffer)))}
+const ghH=()=>({Authorization:'Bearer '+ghTok,Accept:'application/vnd.github+json'});
+async function ghGet(path){
+  const r=await fetch(REPO+path+'?ref=main&_='+Date.now(),{headers:ghH(),cache:'no-store'});
+  if(r.status===404)return{sha:null,text:null};if(!r.ok)throw new Error('GitHub respondió '+r.status);
+  const j=await r.json();return{sha:j.sha,text:new TextDecoder().decode(b64(j.content.replace(/\n/g,'')))}
+}
+async function ghPut(path,text,sha,msg){
+  const body={message:msg,content:u8b64(new TextEncoder().encode(text)),branch:'main'};if(sha)body.sha=sha;
+  const r=await fetch(REPO+path,{method:'PUT',headers:ghH(),body:JSON.stringify(body)});
+  if(r.status===409||r.status===422){const e=new Error('conflicto');e.conflict=1;throw e}
+  if(!r.ok)throw new Error('GitHub respondió '+r.status);
+}
+async function loadTok(){
+  if(ghTok||!photoKey)return;
+  try{const r=await fetch('token.enc?_='+Date.now(),{cache:'no-store'});if(!r.ok)return;ghTok=(await decObj((await r.text()).trim())).tok;localStorage.setItem('gh-tok',ghTok)}catch(e){dbg('Token: '+e.message)}
+}
+async function repoSync(strict){
+  if(!ghTok||!photoKey||!navigator.onLine||repoBusy){if(strict&&(!navigator.onLine))throw new Error('sin conexión');return}
+  repoBusy=true;
+  try{
+    for(let i=0;i<4;i++){
+      const {sha,text}=await ghGet('notas.json');
+      const data=text?JSON.parse(text):{notas:[],lu:[]};
+      for(const n of data.notas||[])if(!st.notes.some(o=>o.id===n.id)){try{const o=await decObj(n.c);st.notes.push({id:n.id,t:o.t,x:o.x})}catch(e){}}
+      for(const n of data.lu||[])if(!remoteMarks.some(o=>o.id===n.id)){try{const o=await decObj(n.c);remoteMarks.push({id:n.id,t:o.t,x:o.x})}catch(e){}}
+      save();renderNotes();
+      const pend=repoQ.filter(q=>!(data[q.kind]||[]).some(o=>o.id===q.id));
+      if(!pend.length){repoQ=[];saveQ();break}
+      for(const q of pend)(data[q.kind]=data[q.kind]||[]).push({id:q.id,c:await encObj(q.obj)});
+      try{await ghPut('notas.json',JSON.stringify(data),sha,'Actualizar notas');repoQ=[];saveQ();break}
+      catch(e){if(!e.conflict||i===3)throw e}
+    }
+  }finally{repoBusy=false;renderGh()}
+}
+function renderGh(){
+  const ok=!!(ghTok&&photoKey),el=$('ghState');
+  if(el)el.textContent=ok?'Conectado ✓ Tus notas y las marcas de Lu quedan guardadas cifradas en el repositorio.':'Pega la respuesta de la adivinanza y un token de GitHub con permiso de escritura solo para este repositorio.';
+  const su=$('ghSetup');if(su)su.hidden=ok;
+  const p4=$('p4s');if(p4){$('p4').classList.toggle('ok',ok);p4.textContent=ok?'Lista ✓':photoKey?'Conectando…':''}
+}
+$('ghSave').addEventListener('click',async()=>{
+  const tok=$('ghTokIn').value.trim();$('ghMsg').textContent='Revisando…';
+  try{
+    if(!photoKey)photoKey=await tryAnswer($('hKey').value);
+    if(!tok)throw new Error('falta el token');
+    ghTok=tok;const cur=await ghGet('token.enc');
+    await ghPut('token.enc',await encObj({tok}),cur.sha,'Guardar token cifrado');
+    localStorage.setItem('gh-tok',tok);$('ghTokIn').value='';$('ghMsg').textContent='';
+    await repoSync(true);fx.burst(30,true);
+  }catch(e){ghTok=null;$('ghMsg').textContent='No se pudo: '+(e.message==='The operation failed for an operation-specific reason'?'respuesta incorrecta':e.message)}
+  renderGh();
+});
+
 async function start(data){
-  load();await loadKey();
+  load();await loadKey();await loadTok();
   if(data&&data.marks)st.marks=data.marks;
   if(data&&data.notes)st.notes=data.notes;
   if(data&&'sim' in data)st.sim=data.sim;
   $('topicH').textContent=TOPIC_H;$('topicL').textContent=TOPIC_L;
-  drawMap();syncRange();render();sync();wikiPrefetch();
-  if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').then(()=>navigator.serviceWorker.ready).then(async()=>{try{swReady=await caches.has('lu-v11')}catch(e){}render()}).catch(()=>{})}
+  drawMap();syncRange();render();renderGh();sync();wikiPrefetch();
+  if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').then(()=>navigator.serviceWorker.ready).then(async()=>{try{swReady=await caches.has('lu-v12')}catch(e){}render()}).catch(()=>{})}
   setInterval(()=>{if(st.sim==null)render();else renderHero(now(),phase(now()))},1000);
   window.claude?.hot?.snapshot?.(()=>({sim:st.sim,marks:st.marks,notes:st.notes}));
 }
