@@ -774,6 +774,7 @@ async function repoSync(strict){
       for(const n of data.notas||[])if(!st.notes.some(o=>o.id===n.id)){try{const o=await decObj(n.c);st.notes.push({id:n.id,t:o.t,x:o.x})}catch(e){}}
       for(const n of data.lu||[])if(!remoteMarks.some(o=>o.id===n.id)){try{const o=await decObj(n.c);remoteMarks.push({id:n.id,t:o.t,x:o.x})}catch(e){}}
       save();renderNotes();
+      if(role==='hector')for(const n of st.notes)if(!(data.notas||[]).some(o=>o.id===n.id)&&!repoQ.some(q=>q.id===n.id))repoQ.push({kind:'notas',id:n.id,obj:{t:n.t,x:n.x}});
       const pend=repoQ.filter(q=>!(data[q.kind]||[]).some(o=>o.id===q.id));
       if(!pend.length){repoQ=[];saveQ();break}
       for(const q of pend)(data[q.kind]=data[q.kind]||[]).push({id:q.id,c:await encObj(q.obj)});
@@ -808,7 +809,7 @@ async function start(data){
   if(data&&'sim' in data)st.sim=data.sim;
   $('topicH').textContent=TOPIC_H;$('topicL').textContent=TOPIC_L;
   drawMap();syncRange();render();renderGh();sync();wikiPrefetch();
-  if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').then(()=>navigator.serviceWorker.ready).then(async()=>{try{swReady=await caches.has('lu-v13')}catch(e){}render()}).catch(()=>{})}
+  if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').then(()=>navigator.serviceWorker.ready).then(async()=>{try{swReady=await caches.has('lu-v14')}catch(e){}render()}).catch(()=>{})}
   setInterval(()=>{if(st.sim==null)render();else renderHero(now(),phase(now()))},1000);
   window.claude?.hot?.snapshot?.(()=>({sim:st.sim,marks:st.marks,notes:st.notes}));
 }
